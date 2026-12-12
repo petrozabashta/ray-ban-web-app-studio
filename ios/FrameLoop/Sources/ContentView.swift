@@ -4,8 +4,10 @@ import FrameLoopCore
 
 struct ContentView: View {
     @Bindable var viewModel: FrameLoopViewModel
+    @AppStorage("hasCompletedSetupGuide") private var hasCompletedSetupGuide = false
     @State private var pinchStartZoom = 1.0
     @State private var isPinching = false
+    @State private var isSetupGuidePresented = false
 
     var body: some View {
         NavigationStack {
@@ -19,6 +21,10 @@ struct ContentView: View {
                     datControls
                     NavigationLink("Device status") {
                         diagnosticsScreen
+                    }
+                    .buttonStyle(.bordered)
+                    Button("Show setup guide") {
+                        isSetupGuidePresented = true
                     }
                     .buttonStyle(.bordered)
                     videoSimulator
@@ -43,6 +49,19 @@ struct ContentView: View {
                     viewModel.refreshDeviceState()
                     try? await Task.sleep(nanoseconds: 3_000_000_000)
                 }
+            }
+            .onAppear {
+                if !hasCompletedSetupGuide {
+                    isSetupGuidePresented = true
+                }
+            }
+            .sheet(isPresented: $isSetupGuidePresented) {
+                SetupGuideView {
+                    hasCompletedSetupGuide = true
+                    isSetupGuidePresented = false
+                }
+                .interactiveDismissDisabled()
+                .presentationDetents([.large])
             }
         }
     }
@@ -110,6 +129,7 @@ struct ContentView: View {
                 .disabled(viewModel.isStarting)
             }
         }
+
         .frame(maxWidth: .infinity)
         .padding()
         .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
@@ -538,6 +558,99 @@ struct ContentView: View {
         case .balanced: String(localized: "Balanced")
         case .quality: String(localized: "Quality")
         case .automatic: String(localized: "Auto")
+        }
+    }
+}
+
+private struct SetupGuideStep: Identifiable {
+    let id: Int
+    let symbol: String
+    let title: LocalizedStringKey
+    let description: LocalizedStringKey
+}
+
+private struct SetupGuideView: View {
+    let onComplete: () -> Void
+    @State private var currentPage = 0
+
+    private let steps = [
+        SetupGuideStep(
+            id: 0,
+            symbol: "link",
+            title: "Connect in Meta AI",
+            description: "Tap Connect app in Meta AI on the main screen and finish registration. The app confirms only when the Meta AI callback returns."
+        ),
+        SetupGuideStep(
+            id: 1,
+            symbol: "eyeglasses",
+            title: "Enable Developer Mode",
+            description: "Enable Developer Mode in Meta AI and install DAT on supported glasses using Meta's current instructions."
+        ),
+        SetupGuideStep(
+            id: 2,
+            symbol: "viewfinder",
+            title: "Start a session",
+            description: "Tap Start on the main screen. Camera permission is requested through Meta AI only after that action. Keep the app in the foreground; frames are processed locally."
+        ),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                TabView(selection: $currentPage) {
+                    ForEach(steps) { step in
+                        ScrollView {
+                            VStack(spacing: 24) {
+                                Image(systemName: step.symbol)
+                                    .font(.largeTitle)
+                                    .foregroundStyle(.primary)
+                                    .accessibilityHidden(true)
+                                Text(step.title)
+                                    .font(.title2.weight(.semibold))
+                                    .multilineTextAlignment(.center)
+                                    .accessibilityAddTraits(.isHeader)
+                                Text(step.description)
+                                    .font(.body)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(32)
+                        }
+                        .tag(step.id)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .always))
+                .frame(maxHeight: .infinity)
+
+                HStack {
+                    Button("Back") {
+                        currentPage -= 1
+                    }
+                    .disabled(currentPage == 0)
+
+                    Spacer()
+
+                    Button(currentPage == steps.count - 1 ? "Finish" : "Next") {
+                        if currentPage == steps.count - 1 {
+                            onComplete()
+                        } else {
+                            currentPage += 1
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding(.horizontal)
+                .padding(.bottom)
+            }
+            .navigationTitle("Getting started")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Skip") {
+                        onComplete()
+                    }
+                }
+            }
         }
     }
 }

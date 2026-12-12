@@ -705,6 +705,22 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назад"
+          }
+        }
+      }
+    },
     "Camera permission granted": {
       "localizations": {
         "en": {
@@ -749,6 +765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключение"
+          }
+        }
+      }
+    },
+    "Connect in Meta AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect in Meta AI"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите через Meta AI"
           }
         }
       }
@@ -817,6 +849,22 @@
         }
       }
     },
+    "Enable Developer Mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Developer Mode"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите Developer Mode"
+          }
+        }
+      }
+    },
     "Disconnected": {
       "localizations": {
         "en": {
@@ -845,6 +893,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Экспорт содержит только состояние и числовые метрики. Изображения, видео, имена файлов и личные идентификаторы не включаются."
+          }
+        }
+      }
+    },
+    "Enable Developer Mode in Meta AI and install DAT on supported glasses using Meta's current instructions.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable Developer Mode in Meta AI and install DAT on supported glasses using Meta's current instructions."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включите Developer Mode в Meta AI и установите DAT на совместимые очки по актуальной инструкции Meta."
+          }
+        }
+      }
+    },
+    "Finish": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        }
+      }
+    },
+    "Getting started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting started"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начало работы"
           }
         }
       }
@@ -893,6 +989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не проверено"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Далее"
           }
         }
       }
@@ -957,6 +1069,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Регистрация не подтверждена в этом сеансе приложения"
+          }
+        }
+      }
+    },
+    "Show setup guide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show setup guide"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать инструкцию"
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропустить"
+          }
+        }
+      }
+    },
+    "Start a session": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a session"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запустите сеанс"
+          }
+        }
+      }
+    },
+    "Tap Connect app in Meta AI on the main screen and finish registration. The app confirms only when the Meta AI callback returns.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Connect app in Meta AI on the main screen and finish registration. The app confirms only when the Meta AI callback returns."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на главном экране «Подключить приложение в Meta AI» и завершите регистрацию. Приложение подтвердит подключение после возврата callback из Meta AI."
+          }
+        }
+      }
+    },
+    "Tap Start on the main screen. Camera permission is requested through Meta AI only after that action. Keep the app in the foreground; frames are processed locally.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Start on the main screen. Camera permission is requested through Meta AI only after that action. Keep the app in the foreground; frames are processed locally."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите «Начать» на главном экране. Разрешение камеры запрашивается через Meta AI только после этого действия. Не сворачивайте приложение; кадры обрабатываются локально."
           }
         }
       }

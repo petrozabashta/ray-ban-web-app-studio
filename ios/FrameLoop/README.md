@@ -25,8 +25,9 @@ Native iOS proof of concept for Meta Wearables Device Access Toolkit (DAT), with
 11. DAT Inputs is beta and available only in development/beta release channels. When active, navigation up/down changes zoom, left/right cycles enhancement modes, and Select freezes the best frame. Phone controls remain available if Inputs is unavailable; no separate input permission prompt is requested.
 12. An unexpected DAT disconnect triggers up to five reconnect attempts with 1, 2, 4, 8, and 16 second delays. Backgrounding stops the session and cancels retries; tap Start after returning to resume. Failed permission/capability setup does not retry automatically.
 13. The device status screen shows the pinned SDK version, registration callback observed in this app session, camera permission status, connection state, thermal state, and battery. Explicit JSON export contains at most 200 in-memory numeric metric samples and status values; it never includes frames, video names, or personal identifiers.
-14. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
-15. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
+14. First launch shows a three-page setup guide for Meta AI registration, Developer Mode, and starting a session. It can be reopened from the main screen. The native SwiftUI layout uses scalable text and accessible control labels; follow the on-device checklist to verify accessibility.
+15. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
+16. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
 
 The DAT PoC requests a `720×1280` raw stream at 15 FPS. Its display updates are serialized, and newer source frames replace the single pending frame. The simulator also uses a one-frame newest buffer and a serialized, paced sink. Metrics report send-call completion; they do not claim that a frame was physically shown.
 
@@ -37,7 +38,7 @@ The interface supports English and Russian using the iOS app language.
 - Camera/video processing and display payloads stay in app memory; the app does not save frames or send them to a custom server.
 - The simulator reads only a video file explicitly selected by the user. It is labelled `DEMO / MOCK` and does not emulate DAT connectivity.
 - The app has no custom HTTP/cloud upload implementation or analytics. DAT telemetry opt-out is enabled in `Info.plist`; Meta DAT registration and device transport remain SDK-managed.
-- `PrivacyInfo.xcprivacy` declares no app-collected data, no tracking, and no required-reason APIs. DAT SDK privacy behavior is separate from the app's declaration.
+- `PrivacyInfo.xcprivacy` declares no app-collected data or tracking. It declares UserDefaults reason `CA92.1` only for the app-local onboarding-completion preference; DAT SDK privacy behavior is separate from the app's declaration.
 - Benchmark values remain in memory and leave the app only after the user explicitly taps **Export benchmark** in the system share sheet. The export contains the selected video filename and timing/count metrics, never image frames.
 - DAT camera/display and the video-file simulator share the same bounded `FramePipeline`. The image path uses Core Image ROI crop, Lanczos scaling, and light sharpening; these operations interpolate existing pixels and do not add sensor detail.
 - `Quality` currently falls back to Core Image because no Core ML SR model is bundled. `Balanced` uses Vision translational registration and a bounded three-frame temporal denoising blend; it does not implement sub-pixel multi-frame super-resolution.
