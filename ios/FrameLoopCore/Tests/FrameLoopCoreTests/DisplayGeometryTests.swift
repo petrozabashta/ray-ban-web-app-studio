@@ -49,4 +49,14 @@ final class DisplayGeometryTests: XCTestCase {
 
         XCTAssertEqual(rotated, PixelSize(width: 1_280, height: 720))
     }
+
+    func testInvalidSizesAndNonFiniteZoomAreRejected() {
+        XCTAssertFalse(PixelSize(width: 0, height: 720).isValid)
+        XCTAssertNil(
+            DisplayGeometry.squareCrop(
+                source: PixelSize(width: 720, height: 1_280),
+                zoom: .nan
+            )
+        )
+    }
 }
