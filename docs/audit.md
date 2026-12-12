@@ -73,4 +73,10 @@ Camera raw-frame delivery прекращается в фоне; `.hvc1` може
 
 ## Окружение и ограничения аудита
 
-Рабочая среда — Windows и не содержит `xcodebuild`/Swift compiler. CI пока не запускается: workflow ещё не создан, а локальные изменения сами по себе не запускают GitHub Actions. Сборка приложения, тесты на симуляторе и работа на физических очках остаются непроверенными.
+Рабочая среда — Windows и не содержит `xcodebuild`/Swift compiler. iOS build/test workflow уже добавлен в `.github/workflows/ios-build.yml`, но не запускался: локальные коммиты сами по себе не запускают GitHub Actions. Сборка приложения, тесты на симуляторе и работа на физических очках остаются непроверенными.
+
+## Добавление после аудита: локальный simulator pipeline
+
+В последующем этапе добавлены `GlassesSource`, `FrameEnhancer`, `DisplayAdapter` и `GlassesDisplaySink`, `VideoFileSource` и `SimulatorDisplaySink`. Входной `AsyncStream` ограничен политикой `bufferingNewest(1)`, результат готовится в размер `600×600`, а sender сохраняет сериализацию и один заменяемый pending frame. На телефоне доступны FPS, времена стадий, задержка до завершения `send()`, thermal state, батарея и число dropped frames.
+
+Этот simulator работает без DAT и явно помечен `DEMO / MOCK`. Старый PoC DAT camera/display путь пока не переведён на новые протоколы; Metal zoom, шумоподавление, stabilisation, Core ML и PiP-маркер ещё не реализованы. Сборка и тесты по-прежнему не запускались: доступного Swift/Xcode в рабочей Windows-среде нет, а GitHub Actions можно проверить только после публикации коммитов пользователем.

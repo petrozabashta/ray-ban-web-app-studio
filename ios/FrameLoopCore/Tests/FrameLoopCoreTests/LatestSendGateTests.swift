@@ -24,4 +24,21 @@ final class LatestSendGateTests: XCTestCase {
         XCTAssertEqual(nextFrame, 3)
         XCTAssertNil(finished)
     }
+
+    func testDiscardingPendingFrameKeepsCurrentSendActive() async {
+        let gate = LatestSendGate<Int>()
+
+        guard case .sendNow(1) = await gate.enqueue(1) else {
+            return XCTFail("The first frame should be admitted for sending.")
+        }
+        _ = await gate.enqueue(2)
+        await gate.discardPendingFrame()
+
+        let snapshot = await gate.snapshot()
+        XCTAssertTrue(snapshot.isSending)
+        XCTAssertFalse(snapshot.hasPendingFrame)
+        XCTAssertEqual(snapshot.droppedFrames, 1)
+        let finished = await gate.completeCurrentSend()
+        XCTAssertNil(finished)
+    }
 }

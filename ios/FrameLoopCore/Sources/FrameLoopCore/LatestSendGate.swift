@@ -44,6 +44,12 @@ public actor LatestSendGate<Frame: Sendable> {
         return nextFrame
     }
 
+    public func discardPendingFrame() {
+        guard latestPendingFrame != nil else { return }
+        latestPendingFrame = nil
+        droppedFrames &+= 1
+    }
+
     public func snapshot() -> SendGateSnapshot {
         SendGateSnapshot(
             isSending: isSending,

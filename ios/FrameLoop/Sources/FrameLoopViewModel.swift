@@ -14,6 +14,9 @@ final class FrameLoopViewModel {
     private(set) var isStarting = false
     var isShowingError = false
     private(set) var errorMessage = ""
+    let frameMetrics = FrameMetricsModel()
+    let simulatorDisplayState = SimulatorDisplayState()
+    var isVideoImporterPresented = false
 
     private let wearables: (any WearablesInterface)?
     private var deviceSession: DeviceSession?
@@ -31,6 +34,8 @@ final class FrameLoopViewModel {
     private var isStopping = false
     private var displaySendFailed = false
     private var nextLabelNumber = 1
+    private var simulatorPipeline: FramePipeline?
+    private(set) var selectedVideoName: String?
 
     init() {
         do {
@@ -120,6 +125,75 @@ final class FrameLoopViewModel {
         isStopping = true
         status = "Остановка сессии…"
         deviceSession.stop()
+    }
+
+    func startVideoSimulator(url: URL) {
+        guard !frameMetrics.isRunning else {
+            presentError("Сначала остановите текущий видеосимулятор.")
+            return
+        }
+        selectedVideoName = url.lastPathComponent
+
+        let source = VideoFileSource(url: url)
+        let sink = SimulatorDisplaySink(state: simulatorDisplayState)
+        let pipeline = FramePipeline(
+            sink: sink,
+            metrics: frameMetrics,
+            settings: FrameProcessingSettings(layout: .roi)
+        )
+        simulatorPipeline = pipeline
+
+        Task { @MainActor in
+            do {
+                try await pipeline.start(source: source)
+                refreshDeviceState()
+            } catch {
+                frameMetrics.recordSourceFailure(error.localizedDescription)
+                presentError(error.localizedDescription)
+            }
+        }
+    }
+
+    func handleVideoImportResult(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else {
+                presentError("Видео не выбрано.")
+                return
+            }
+            startVideoSimulator(url: url)
+        case .failure(let error):
+            if let cocoaError = error as? CocoaError,
+               cocoaError.code == .userCancelled {
+                return
+            }
+            presentError(error.localizedDescription)
+        }
+    }
+
+    func stopVideoSimulator() {
+        guard let pipeline = simulatorPipeline else { return }
+        Task { @MainActor in
+            await pipeline.stop()
+            if simulatorPipeline === pipeline {
+                simulatorPipeline = nil
+            }
+        }
+    }
+
+    func refreshDeviceState() {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let level = UIDevice.current.batteryLevel
+        let battery = level >= 0 ? Int((level * 100).rounded()) : nil
+        let thermal: String
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: thermal = "nominal"
+        case .fair: thermal = "fair"
+        case .serious: thermal = "serious"
+        case .critical: thermal = "critical"
+        @unknown default: thermal = "unknown"
+        }
+        frameMetrics.updateDeviceState(thermalState: thermal, batteryPercent: battery)
     }
 
     var hasActiveSession: Bool { deviceSession != nil }
