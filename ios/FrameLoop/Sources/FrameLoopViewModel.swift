@@ -292,7 +292,7 @@ final class FrameLoopViewModel {
         let batteryPercent = battery >= 0 ? Double(battery * 100) : nil
         let effectiveMode = AdaptiveModePolicy.effectiveMode(
             requested: enhancementMode,
-            qualityModelAvailable: false,
+            qualityModelAvailable: CoreMLSuperResolutionEnhancer.isModelBundled(in: .main),
             load: DeviceLoad(
                 thermalLevel: thermalLevel,
                 batteryPercent: batteryPercent,
@@ -305,6 +305,8 @@ final class FrameLoopViewModel {
             || (batteryPercent.map { $0 <= 20 } ?? false)
             || (frameMetrics.processingFPS.map { $0 > 0 && $0 < 12 } ?? false)
 
+        simulatorSettings.requestedMode = enhancementMode
+        datSettings.requestedMode = enhancementMode
         simulatorSettings.mode = effectiveMode
         datSettings.mode = effectiveMode
         frameMetrics.updateEffectiveMode(

@@ -43,6 +43,28 @@ final class FrameLoopTests: XCTestCase {
         XCTAssertThrowsError(try CoreImageFrameEnhancer().enhance(frame, settings: settings))
     }
 
+    func testQualityEnhancerFallsBackWhenModelIsNotBundled() throws {
+        let frame = CapturedFrame(
+            pixelBuffer: try makePixelBuffer(width: 720, height: 1_280),
+            sequence: 1,
+            receivedAtNanoseconds: 1,
+            decodeDurationNanoseconds: 0,
+            orientation: .up
+        )
+        var settings = FrameProcessingSettings(layout: .roi)
+        settings.requestedMode = .quality
+        settings.mode = .balanced
+
+        let enhanced = try CoreMLSuperResolutionEnhancer(
+            bundle: Bundle(for: FrameLoopTests.self)
+        ).enhance(frame, settings: settings)
+
+        XCTAssertTrue(enhanced.qualityFallbackActive)
+        XCTAssertNotNil(enhanced.qualityFallbackMessage)
+        XCTAssertGreaterThan(enhanced.image.width, 0)
+        XCTAssertGreaterThan(enhanced.image.height, 0)
+    }
+
     private func makePixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
         var pixelBuffer: CVPixelBuffer?
         let attributes = [

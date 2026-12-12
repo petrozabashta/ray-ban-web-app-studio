@@ -1409,6 +1409,54 @@
         }
       }
     },
+    "В комплекте нет модели GlassesZoomSR.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The GlassesZoomSR model is not bundled."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В комплекте нет модели GlassesZoomSR."
+          }
+        }
+      }
+    },
+    "Модель должна иметь один image input и один увеличенный image output.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The model must have one image input and one upscaled image output."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель должна иметь один image input и один увеличенный image output."
+          }
+        }
+      }
+    },
+    "ROI превышает лимит тайлов Core ML.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ROI exceeds the Core ML tile limit."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ROI превышает лимит тайлов Core ML."
+          }
+        }
+      }
+    },
     "DAT VideoFrame не содержит CVPixelBuffer.": {
       "localizations": {
         "en": {

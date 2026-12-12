@@ -1,4 +1,5 @@
 import CoreImage
+import CoreML
 import CoreVideo
 import FrameLoopCore
 import ImageIO
@@ -23,6 +24,8 @@ struct EnhancedFrame: @unchecked Sendable {
     let source: CapturedFrame
     let image: CGImage
     let enhancementDurationNanoseconds: UInt64
+    let qualityFallbackActive: Bool
+    let qualityFallbackMessage: String?
 }
 
 struct DisplayFrame: @unchecked Sendable {
@@ -32,6 +35,8 @@ struct DisplayFrame: @unchecked Sendable {
     let decodeDurationNanoseconds: UInt64
     let enhancementDurationNanoseconds: UInt64
     let adaptationDurationNanoseconds: UInt64
+    let qualityFallbackActive: Bool
+    let qualityFallbackMessage: String?
 }
 
 enum DisplayLayout: String, CaseIterable, Sendable, Equatable, Hashable {
@@ -43,6 +48,7 @@ enum DisplayLayout: String, CaseIterable, Sendable, Equatable, Hashable {
 struct FrameProcessingSettings: Sendable {
     var zoom: Double = 1
     var roiCenter: NormalizedPoint = .center
+    var requestedMode: EnhancementMode = .live
     var mode: EnhancementMode = .live
     var layout: DisplayLayout = .fullFrame
     var brightness: Double = 0
@@ -190,7 +196,9 @@ final class CoreImageFrameEnhancer: FrameEnhancer, @unchecked Sendable {
         return EnhancedFrame(
             source: frame,
             image: cgImage,
-            enhancementDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - startedAt
+            enhancementDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - startedAt,
+            qualityFallbackActive: false,
+            qualityFallbackMessage: nil
         )
     }
 
@@ -199,6 +207,337 @@ final class CoreImageFrameEnhancer: FrameEnhancer, @unchecked Sendable {
             return CIContext(mtlDevice: device)
         }
         return CIContext()
+    }
+}
+
+final class CoreMLSuperResolutionEnhancer: FrameEnhancer, @unchecked Sendable {
+    private struct LoadedModel {
+        let model: MLModel
+        let inputName: String
+        let outputName: String
+        let inputConstraint: MLImageConstraint
+        let outputConstraint: MLImageConstraint
+    }
+
+    private static let modelName = "GlassesZoomSR"
+    private static let maximumTileCount = 64
+    private static let maximumOutputPixels = 20_000_000
+    private static let tileOverlap = 16
+
+    private let bundle: Bundle
+    private let context = CoreImageFrameEnhancer.makeContext()
+    private let fallback = CoreImageFrameEnhancer()
+    private var loadedModel: LoadedModel?
+    private var modelLoadMessage: String?
+
+    init(bundle: Bundle = .main) {
+        self.bundle = bundle
+    }
+
+    static func isModelBundled(in bundle: Bundle = .main) -> Bool {
+        bundle.url(forResource: modelName, withExtension: "mlmodelc") != nil
+    }
+
+    func enhance(
+        _ frame: CapturedFrame,
+        settings: FrameProcessingSettings
+    ) throws -> EnhancedFrame {
+        guard settings.mode == .quality else {
+            if settings.requestedMode == .quality, settings.mode == .balanced {
+                return try makeBalancedFallback(
+                    frame,
+                    settings: settings,
+                    message: modelLoadMessage ?? String(localized: "В комплекте нет модели GlassesZoomSR."),
+                    startedAt: DispatchTime.now().uptimeNanoseconds
+                )
+            }
+            return try fallback.enhance(frame, settings: settings)
+        }
+
+        let startedAt = DispatchTime.now().uptimeNanoseconds
+        do {
+            let model = try loadModel()
+            let image = try process(frame, settings: settings, model: model)
+            return EnhancedFrame(
+                source: frame,
+                image: image,
+                enhancementDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - startedAt,
+                qualityFallbackActive: false,
+                qualityFallbackMessage: nil
+            )
+        } catch {
+            modelLoadMessage = error.localizedDescription
+            return try makeBalancedFallback(
+                frame,
+                settings: settings,
+                message: error.localizedDescription,
+                startedAt: startedAt
+            )
+        }
+    }
+
+    private func loadModel() throws -> LoadedModel {
+        if let loadedModel {
+            return loadedModel
+        }
+        if let modelLoadMessage {
+            throw NSError(
+                domain: "GlassesZoom.CoreML",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: modelLoadMessage]
+            )
+        }
+        guard let url = bundle.url(forResource: Self.modelName, withExtension: "mlmodelc") else {
+            let message = String(localized: "В комплекте нет модели GlassesZoomSR.")
+            modelLoadMessage = message
+            throw NSError(
+                domain: "GlassesZoom.CoreML",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: message]
+            )
+        }
+
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .all
+        let model = try MLModel(contentsOf: url, configuration: configuration)
+        let inputs = model.modelDescription.inputDescriptionsByName.filter { $0.value.type == .image }
+        let outputs = model.modelDescription.outputDescriptionsByName.filter { $0.value.type == .image }
+        guard inputs.count == 1,
+              outputs.count == 1,
+              let (inputName, inputDescription) = inputs.first,
+              let (outputName, outputDescription) = outputs.first,
+              let inputConstraint = inputDescription.imageConstraint,
+              let outputConstraint = outputDescription.imageConstraint,
+              inputConstraint.pixelsWide > Self.tileOverlap,
+              inputConstraint.pixelsHigh > Self.tileOverlap,
+              outputConstraint.pixelsWide > inputConstraint.pixelsWide,
+              outputConstraint.pixelsHigh > inputConstraint.pixelsHigh
+        else {
+            let message = String(localized: "Модель должна иметь один image input и один увеличенный image output.")
+            modelLoadMessage = message
+            throw NSError(
+                domain: "GlassesZoom.CoreML",
+                code: 2,
+                userInfo: [NSLocalizedDescriptionKey: message]
+            )
+        }
+
+        let loaded = LoadedModel(
+            model: model,
+            inputName: inputName,
+            outputName: outputName,
+            inputConstraint: inputConstraint,
+            outputConstraint: outputConstraint
+        )
+        loadedModel = loaded
+        return loaded
+    }
+
+    private func process(
+        _ frame: CapturedFrame,
+        settings: FrameProcessingSettings,
+        model: LoadedModel
+    ) throws -> CGImage {
+        var image = FrameImageGeometry.orientedImage(
+            from: frame.pixelBuffer,
+            orientation: frame.orientation
+        )
+        if settings.layout != .fullFrame {
+            let extent = image.extent.integral
+            guard let crop = DisplayGeometry.squareCrop(
+                source: PixelSize(width: Int(extent.width), height: Int(extent.height)),
+                zoom: settings.zoom,
+                center: settings.roiCenter
+            ) else {
+                throw FramePipelineError.invalidPixelBuffer
+            }
+            let cropRect = CGRect(
+                x: CGFloat(crop.x),
+                y: extent.height - CGFloat(crop.y) - CGFloat(crop.height),
+                width: CGFloat(crop.width),
+                height: CGFloat(crop.height)
+            )
+            image = image.cropped(to: cropRect).transformed(
+                by: CGAffineTransform(translationX: -cropRect.minX, y: -cropRect.minY)
+            )
+        }
+
+        let sourceExtent = image.extent.integral
+        let sourceWidth = Int(sourceExtent.width)
+        let sourceHeight = Int(sourceExtent.height)
+        let inputWidth = model.inputConstraint.pixelsWide
+        let inputHeight = model.inputConstraint.pixelsHigh
+        let outputWidth = model.outputConstraint.pixelsWide
+        let outputHeight = model.outputConstraint.pixelsHigh
+        let scaleX = Double(outputWidth) / Double(inputWidth)
+        let scaleY = Double(outputHeight) / Double(inputHeight)
+        let targetWidth = Int((Double(sourceWidth) * scaleX).rounded(.up))
+        let targetHeight = Int((Double(sourceHeight) * scaleY).rounded(.up))
+        let (outputPixelCount, overflow) = targetWidth.multipliedReportingOverflow(by: targetHeight)
+        guard sourceWidth > 0,
+              sourceHeight > 0,
+              !overflow,
+              outputPixelCount <= Self.maximumOutputPixels
+        else {
+            throw FramePipelineError.renderingFailed
+        }
+
+        let overlap = Self.tileOverlap
+        let xOrigins = Self.tileOrigins(length: sourceWidth, tileLength: inputWidth, overlap: overlap)
+        let yOrigins = Self.tileOrigins(length: sourceHeight, tileLength: inputHeight, overlap: overlap)
+        let (tileCount, tileCountOverflow) = xOrigins.count.multipliedReportingOverflow(by: yOrigins.count)
+        guard !tileCountOverflow, tileCount <= Self.maximumTileCount else {
+            throw NSError(
+                domain: "GlassesZoom.CoreML",
+                code: 3,
+                userInfo: [NSLocalizedDescriptionKey: String(localized: "ROI превышает лимит тайлов Core ML.")]
+            )
+        }
+
+        guard let bitmap = CGContext(
+            data: nil,
+            width: targetWidth,
+            height: targetHeight,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            throw FramePipelineError.renderingFailed
+        }
+        bitmap.interpolationQuality = .high
+
+        for y in yOrigins {
+            for x in xOrigins {
+                let inputBuffer = try makeInputBuffer(
+                    from: image,
+                    x: x,
+                    y: y,
+                    model: model
+                )
+                let provider = try MLDictionaryFeatureProvider(
+                    dictionary: [model.inputName: MLFeatureValue(pixelBuffer: inputBuffer)]
+                )
+                let prediction = try model.model.prediction(from: provider)
+                guard let outputBuffer = prediction.featureValue(for: model.outputName)?.imageBufferValue else {
+                    throw FramePipelineError.renderingFailed
+                }
+
+                let outputImage = CIImage(cvPixelBuffer: outputBuffer)
+                let outputRect = CGRect(
+                    x: 0,
+                    y: 0,
+                    width: CGFloat(outputWidth),
+                    height: CGFloat(outputHeight)
+                )
+                guard let tile = context.createCGImage(outputImage, from: outputRect) else {
+                    throw FramePipelineError.renderingFailed
+                }
+
+                let validWidth = min(inputWidth, sourceWidth - x)
+                let validHeight = min(inputHeight, sourceHeight - y)
+                let left = x == 0 ? 0 : Int((Double(overlap / 2) * scaleX).rounded(.up))
+                let bottom = y == 0 ? 0 : Int((Double(overlap / 2) * scaleY).rounded(.up))
+                let right = x + inputWidth >= sourceWidth
+                    ? outputWidth - Int((Double(validWidth) * scaleX).rounded(.up))
+                    : Int((Double(overlap - overlap / 2) * scaleX).rounded(.up))
+                let top = y + inputHeight >= sourceHeight
+                    ? outputHeight - Int((Double(validHeight) * scaleY).rounded(.up))
+                    : Int((Double(overlap - overlap / 2) * scaleY).rounded(.up))
+                let cropRect = CGRect(
+                    x: CGFloat(left),
+                    y: CGFloat(bottom),
+                    width: CGFloat(outputWidth - left - right),
+                    height: CGFloat(outputHeight - bottom - top)
+                )
+                guard let croppedTile = tile.cropping(to: cropRect) else {
+                    throw FramePipelineError.renderingFailed
+                }
+                let destination = CGRect(
+                    x: CGFloat(Double(x) * scaleX + Double(left)),
+                    y: CGFloat(Double(y) * scaleY + Double(bottom)),
+                    width: cropRect.width,
+                    height: cropRect.height
+                )
+                bitmap.draw(croppedTile, in: destination)
+            }
+        }
+
+        guard let result = bitmap.makeImage() else {
+            throw FramePipelineError.renderingFailed
+        }
+        return result
+    }
+
+    private func makeInputBuffer(
+        from image: CIImage,
+        x: Int,
+        y: Int,
+        model: LoadedModel
+    ) throws -> CVPixelBuffer {
+        let width = model.inputConstraint.pixelsWide
+        let height = model.inputConstraint.pixelsHigh
+        let tileRect = CGRect(
+            x: CGFloat(x),
+            y: CGFloat(y),
+            width: CGFloat(width),
+            height: CGFloat(height)
+        )
+        let tile = image.clampedToExtent()
+            .cropped(to: tileRect)
+            .transformed(by: CGAffineTransform(translationX: -CGFloat(x), y: -CGFloat(y)))
+        var pixelBuffer: CVPixelBuffer?
+        let attributes: [String: Any] = [
+            kCVPixelBufferCGImageCompatibilityKey as String: true,
+            kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+            kCVPixelBufferMetalCompatibilityKey as String: true,
+        ]
+        let status = CVPixelBufferCreate(
+            kCFAllocatorDefault,
+            width,
+            height,
+            model.inputConstraint.pixelFormatType,
+            attributes as CFDictionary,
+            &pixelBuffer
+        )
+        guard status == kCVReturnSuccess, let pixelBuffer else {
+            throw FramePipelineError.invalidPixelBuffer
+        }
+        context.render(
+            tile,
+            to: pixelBuffer,
+            bounds: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)),
+            colorSpace: CGColorSpaceCreateDeviceRGB()
+        )
+        return pixelBuffer
+    }
+
+    private func makeBalancedFallback(
+        _ frame: CapturedFrame,
+        settings: FrameProcessingSettings,
+        message: String,
+        startedAt: UInt64
+    ) throws -> EnhancedFrame {
+        var fallbackSettings = settings
+        fallbackSettings.mode = .balanced
+        let enhanced = try fallback.enhance(frame, settings: fallbackSettings)
+        return EnhancedFrame(
+            source: enhanced.source,
+            image: enhanced.image,
+            enhancementDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - startedAt,
+            qualityFallbackActive: true,
+            qualityFallbackMessage: message
+        )
+    }
+
+    private static func tileOrigins(length: Int, tileLength: Int, overlap: Int) -> [Int] {
+        var origins = [0]
+        var origin = 0
+        while origin + tileLength < length {
+            origin += tileLength - overlap
+            origins.append(origin)
+        }
+        return origins
     }
 }
 
@@ -260,7 +599,9 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
             receivedAtNanoseconds: source.receivedAtNanoseconds,
             decodeDurationNanoseconds: source.decodeDurationNanoseconds,
             enhancementDurationNanoseconds: frame.enhancementDurationNanoseconds,
-            adaptationDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - start
+            adaptationDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - start,
+            qualityFallbackActive: frame.qualityFallbackActive,
+            qualityFallbackMessage: frame.qualityFallbackMessage
         )
     }
 
@@ -376,6 +717,7 @@ final class FrameMetricsModel {
     private(set) var effectiveMode: EnhancementMode = .live
     private(set) var isModeThrottled = false
     private(set) var qualityFallbackActive = false
+    private(set) var qualityFallbackMessage: String?
     private(set) var inputFPS: Double?
     private(set) var processingFPS: Double?
     private(set) var completedSendFPS: Double?
@@ -409,6 +751,8 @@ final class FrameMetricsModel {
         adaptMilliseconds = nil
         sendMilliseconds = nil
         endToEndMilliseconds = nil
+        qualityFallbackActive = false
+        qualityFallbackMessage = nil
         droppedFrames = 0
         receivedFrameCount = 0
         lastError = nil
@@ -441,6 +785,11 @@ final class FrameMetricsModel {
             Double(frame.enhancementDurationNanoseconds) / 1_000_000
         adaptMilliseconds =
             Double(frame.adaptationDurationNanoseconds) / 1_000_000
+        qualityFallbackActive = frame.qualityFallbackActive
+        qualityFallbackMessage = frame.qualityFallbackMessage
+        if frame.qualityFallbackActive {
+            effectiveMode = .balanced
+        }
     }
 
     func recordSendCompleted(
@@ -658,7 +1007,7 @@ actor FramePipeline {
         sink: any GlassesDisplaySink,
         metrics: FrameMetricsModel,
         settings: FrameProcessingSettings = FrameProcessingSettings(),
-        enhancer: any FrameEnhancer = CoreImageFrameEnhancer(),
+        enhancer: any FrameEnhancer = CoreMLSuperResolutionEnhancer(),
         adapter: any DisplayAdapter = CoreImageDisplayAdapter()
     ) {
         self.enhancer = enhancer
