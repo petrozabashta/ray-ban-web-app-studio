@@ -46,6 +46,7 @@ final class FrameLoopViewModel {
     private(set) var enhancementMode: EnhancementMode = .live
     private(set) var displayLayout: DisplayLayout = .roi
     private(set) var roiCenter = FrameLoopCore.NormalizedPoint.center
+    private(set) var readingMode = false
     private(set) var brightness = 0.0
     private(set) var contrast = 1.0
     private(set) var sendIntervalMilliseconds = 100.0
@@ -202,6 +203,13 @@ final class FrameLoopViewModel {
         displayLayout = layout
         simulatorSettings.layout = layout
         datSettings.layout = layout
+        updateRunningPipelines()
+    }
+
+    func setReadingMode(_ enabled: Bool) {
+        readingMode = enabled
+        simulatorSettings.readingMode = enabled
+        datSettings.readingMode = enabled
         updateRunningPipelines()
     }
 

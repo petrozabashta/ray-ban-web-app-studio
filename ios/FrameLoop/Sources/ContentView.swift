@@ -214,6 +214,13 @@ struct ContentView: View {
                     || viewModel.isFreezingBestFrame
                     || viewModel.frameMetrics.latestCapturedFrame == nil
             )
+            Toggle(
+                "Reading mode",
+                isOn: Binding(
+                    get: { viewModel.readingMode },
+                    set: { viewModel.setReadingMode($0) }
+                )
+            )
 
             Picker(
                 "Режим обработки",

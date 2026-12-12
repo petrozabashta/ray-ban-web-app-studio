@@ -465,6 +465,38 @@
         }
       }
     },
+    "Reading mode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading mode"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим чтения"
+          }
+        }
+      }
+    },
+    "No readable text found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No readable text found."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Читаемый текст не найден."
+          }
+        }
+      }
+    },
     "Selecting sharpest frame…": {
       "localizations": {
         "en": {

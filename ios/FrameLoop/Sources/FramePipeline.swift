@@ -1,6 +1,7 @@
 import CoreImage
 import CoreFoundation
 import CoreML
+import CoreText
 import CoreVideo
 import FrameLoopCore
 import ImageIO
@@ -54,6 +55,7 @@ struct FrameProcessingSettings: Sendable {
     var requestedMode: EnhancementMode = .live
     var mode: EnhancementMode = .live
     var layout: DisplayLayout = .fullFrame
+    var readingMode = false
     var brightness: Double = 0
     var contrast: Double = 1
     var sharpening: Double = 0.35
@@ -183,6 +185,109 @@ enum FrameSharpnessEstimator {
             throw FramePipelineError.renderingFailed
         }
         return score
+    }
+}
+
+enum ReadingTextRecognizer {
+    static func recognize(_ image: CGImage) throws -> [String] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
+        request.minimumTextHeight = 0.012
+        let supportedLanguages = try request.supportedRecognitionLanguages()
+        let preferredLanguages = ["en-US", "de-DE", "ru-RU"].filter {
+            supportedLanguages.contains($0)
+        }
+        if !preferredLanguages.isEmpty {
+            request.recognitionLanguages = preferredLanguages
+        }
+        try VNImageRequestHandler(cgImage: image).perform([request])
+
+        return (request.results ?? [])
+            .sorted {
+                if abs($0.boundingBox.midY - $1.boundingBox.midY) > 0.015 {
+                    return $0.boundingBox.midY > $1.boundingBox.midY
+                }
+                return $0.boundingBox.minX < $1.boundingBox.minX
+            }
+            .compactMap { $0.topCandidates(1).first?.string }
+    }
+}
+
+enum ReadingTextRenderer {
+    static let canvasSize = PixelSize(width: 600, height: 600)
+
+    static func render(_ lines: [String]) throws -> CGImage {
+        let text = lines.isEmpty
+            ? String(localized: "No readable text found.")
+            : lines.joined(separator: "\n")
+        guard let context = CGContext(
+            data: nil,
+            width: canvasSize.width,
+            height: canvasSize.height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            throw FramePipelineError.renderingFailed
+        }
+        context.setFillColor(CGColor(gray: 0, alpha: 1))
+        context.fill(CGRect(origin: .zero, size: CGSize(width: 600, height: 600)))
+
+        let textRect = CGRect(x: 36, y: 36, width: 528, height: 528)
+        let fontSize = fittedFontSize(for: text, in: textRect.size)
+        let font = CTFontCreateWithName("HelveticaNeue-Bold" as CFString, fontSize, nil)
+        let attributedText = NSAttributedString(
+            string: text,
+            attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String): font,
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String):
+                    CGColor(red: 1, green: 1, blue: 1, alpha: 1),
+            ]
+        )
+        let framesetter = CTFramesetterCreateWithAttributedString(attributedText)
+        let path = CGMutablePath()
+        path.addRect(textRect)
+        let frame = CTFramesetterCreateFrame(
+            framesetter,
+            CFRange(location: 0, length: attributedText.length),
+            path,
+            nil
+        )
+        context.saveGState()
+        context.translateBy(x: 0, y: CGFloat(canvasSize.height))
+        context.scaleBy(x: 1, y: -1)
+        CTFrameDraw(frame, context)
+        context.restoreGState()
+        guard let image = context.makeImage() else {
+            throw FramePipelineError.renderingFailed
+        }
+        return image
+    }
+
+    private static func fittedFontSize(for text: String, in size: CGSize) -> CGFloat {
+        var fontSize: CGFloat = 30
+        while fontSize > 16 {
+            let font = CTFontCreateWithName("HelveticaNeue-Bold" as CFString, fontSize, nil)
+            let attributedText = NSAttributedString(
+                string: text,
+                attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]
+            )
+            let framesetter = CTFramesetterCreateWithAttributedString(attributedText)
+            let suggestedSize = CTFramesetterSuggestFrameSizeWithConstraints(
+                framesetter,
+                CFRange(location: 0, length: attributedText.length),
+                nil,
+                CGSize(width: size.width, height: .greatestFiniteMagnitude),
+                nil
+            )
+            if suggestedSize.height <= size.height {
+                break
+            }
+            fontSize -= 2
+        }
+        return fontSize
     }
 }
 
@@ -830,6 +935,21 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
     ) throws -> DisplayFrame {
         let start = DispatchTime.now().uptimeNanoseconds
         let source = frame.source
+        if settings.readingMode {
+            let lines = try ReadingTextRecognizer.recognize(frame.image)
+            let cgImage = try ReadingTextRenderer.render(lines)
+            return DisplayFrame(
+                image: UIImage(cgImage: cgImage, scale: 1, orientation: .up),
+                enhancementMode: frame.qualityFallbackActive ? .balanced : settings.mode,
+                sequence: source.sequence,
+                receivedAtNanoseconds: source.receivedAtNanoseconds,
+                decodeDurationNanoseconds: source.decodeDurationNanoseconds,
+                enhancementDurationNanoseconds: frame.enhancementDurationNanoseconds,
+                adaptationDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - start,
+                qualityFallbackActive: frame.qualityFallbackActive,
+                qualityFallbackMessage: frame.qualityFallbackMessage
+            )
+        }
         var image = CIImage(cgImage: frame.image)
         let targetSide = CGFloat(DisplayGeometry.displaySize.width)
         let targetRect = CGRect(x: 0, y: 0, width: targetSide, height: targetSide)

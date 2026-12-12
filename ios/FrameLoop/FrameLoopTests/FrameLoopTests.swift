@@ -11,6 +11,12 @@ final class FrameLoopTests: XCTestCase {
         )
     }
 
+    func testReadingTextRendererCreates600SquareImage() throws {
+        let image = try ReadingTextRenderer.render(["Test text"])
+        XCTAssertEqual(image.width, 600)
+        XCTAssertEqual(image.height, 600)
+    }
+
     func testPortraitFrameIsOrientedAndAdaptedToDisplaySize() throws {
         let frame = CapturedFrame(
             pixelBuffer: try makePixelBuffer(width: 720, height: 1_280),
