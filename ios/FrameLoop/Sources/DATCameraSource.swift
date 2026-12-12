@@ -29,7 +29,7 @@ final class DATCameraSource: GlassesSource {
             let startedAt = DispatchTime.now().uptimeNanoseconds
             guard let pixelBuffer = CMSampleBufferGetImageBuffer(frame.sampleBuffer) else {
                 continuation.yield(
-                    .failure("DAT VideoFrame не содержит CVPixelBuffer.")
+                    .failure(String(localized: "DAT VideoFrame не содержит CVPixelBuffer."))
                 )
                 return
             }

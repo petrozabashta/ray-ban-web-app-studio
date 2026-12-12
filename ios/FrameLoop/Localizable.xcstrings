@@ -1,0 +1,916 @@
+{
+  "sourceLanguage": "ru",
+  "strings": {
+    "Balanced": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balanced"
+          }
+        }
+      }
+    },
+    "DEMO / MOCK: локальный видеофайл, без очков и облака.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEMO / MOCK: local video file; no glasses or cloud."
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
+          }
+        }
+      }
+    },
+    "Quality": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quality"
+          }
+        }
+      }
+    },
+    "Auto": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        }
+      }
+    },
+    "Zoom": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Увеличение"
+          }
+        }
+      }
+    },
+    "Контраст": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contrast"
+          }
+        }
+      }
+    },
+    "Кадр не содержит корректный пиксельный буфер.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The frame does not contain a valid pixel buffer."
+          }
+        }
+      }
+    },
+    "Кадр появится после запуска DAT-сессии.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A frame will appear after the DAT session starts."
+          }
+        }
+      }
+    },
+    "Нет видеокадра": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No video frame"
+          }
+        }
+      }
+    },
+    "Ограничение по thermal, батарее или FPS: временно применяется Live.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thermal, battery, or FPS limits: Live is temporarily applied."
+          }
+        }
+      }
+    },
+    "Ожидание кадра": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for frame"
+          }
+        }
+      }
+    },
+    "Подключение очков DAT": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect DAT glasses"
+          }
+        }
+      }
+    },
+    "Последнее обработанное изображение": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last processed image"
+          }
+        }
+      }
+    },
+    "Получено кадров": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frames received"
+          }
+        }
+      }
+    },
+    "Последняя подпись проверки": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last test label"
+          }
+        }
+      }
+    },
+    "Ошибка приложения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Application error"
+          }
+        }
+      }
+    },
+    "Подключить приложение в Meta AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect app in Meta AI"
+          }
+        }
+      }
+    },
+    "Остановить DAT-тест": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop DAT test"
+          }
+        }
+      }
+    },
+    "Начать DAT-тест camera → display": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start DAT camera → display test"
+          }
+        }
+      }
+    },
+    "Симулятор конвейера": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline simulator"
+          }
+        }
+      }
+    },
+    "Файл": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
+    "Выбрать видео": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose video"
+          }
+        }
+      }
+    },
+    "Остановить симулятор": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop simulator"
+          }
+        }
+      }
+    },
+    "Цифровое увеличение": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digital zoom"
+          }
+        }
+      }
+    },
+    "Показывать метрики": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show metrics"
+          }
+        }
+      }
+    },
+    "Режим обработки": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processing mode"
+          }
+        }
+      }
+    },
+    "Режим улучшения изображения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image enhancement mode"
+          }
+        }
+      }
+    },
+    "Вывод на дисплей": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display output"
+          }
+        }
+      }
+    },
+    "Полный кадр": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full frame"
+          }
+        }
+      }
+    },
+    "Режим вывода на дисплей": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display output mode"
+          }
+        }
+      }
+    },
+    "Яркость": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brightness"
+          }
+        }
+      }
+    },
+    "Яркость изображения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image brightness"
+          }
+        }
+      }
+    },
+    "Контраст изображения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image contrast"
+          }
+        }
+      }
+    },
+    "Интервал send()": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "send() interval"
+          }
+        }
+      }
+    },
+    "Минимальный интервал отправки": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum send interval"
+          }
+        }
+      }
+    },
+    "Эмуляция дисплея · 600×600": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display simulator · 600×600"
+          }
+        }
+      }
+    },
+    "Предпросмотр квадратного дисплея 600 на 600": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "600 by 600 square display preview"
+          }
+        }
+      }
+    },
+    "Метрики frame pipeline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame pipeline metrics"
+          }
+        }
+      }
+    },
+    "Вход / обработка / send()": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input / processing / send()"
+          }
+        }
+      }
+    },
+    "decode / enhance / resize": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "decode / enhance / resize"
+          }
+        }
+      }
+    },
+    "send() / кадр→завершение": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "send() / frame→completion"
+          }
+        }
+      }
+    },
+    "Сброшено / thermal / батарея": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dropped / thermal / battery"
+          }
+        }
+      }
+    },
+    "Режим": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode"
+          }
+        }
+      }
+    },
+    "Не удалось подготовить изображение 600×600.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not prepare the 600×600 image."
+          }
+        }
+      }
+    },
+    "Приёмник изображения не запущен.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image sink is not running."
+          }
+        }
+      }
+    },
+    "Источник кадров уже запущен.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The frame source is already running."
+          }
+        }
+      }
+    },
+    "Остановлено": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped"
+          }
+        }
+      }
+    },
+    "Запуск…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting…"
+          }
+        }
+      }
+    },
+    "send() завершён; физический показ кадра не подтверждён": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "send() completed; physical display is not confirmed"
+          }
+        }
+      }
+    },
+    "Ошибка отправки кадра": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame send failed"
+          }
+        }
+      }
+    },
+    "Ошибка обработки кадра": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame processing failed"
+          }
+        }
+      }
+    },
+    "Ошибка источника видео": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video source failed"
+          }
+        }
+      }
+    },
+    "Источник запущен": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source started"
+          }
+        }
+      }
+    },
+    "Видео завершено": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video ended"
+          }
+        }
+      }
+    },
+    "Источник видео уже запущен.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The video source is already running."
+          }
+        }
+      }
+    },
+    "В выбранном файле не найдена видеодорожка.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No video track was found in the selected file."
+          }
+        }
+      }
+    },
+    "Не удалось прочитать видеофайл.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the video file."
+          }
+        }
+      }
+    },
+    "Не удалось начать декодирование видео.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start video decoding."
+          }
+        }
+      }
+    },
+    "Видео содержит кадр без изображения.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The video contains a frame with no image."
+          }
+        }
+      }
+    },
+    "Подключите приложение к Meta AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect the app in Meta AI"
+          }
+        }
+      }
+    },
+    "Не удалось настроить DAT": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not configure DAT"
+          }
+        }
+      }
+    },
+    "Завершите подключение в Meta AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish connecting in Meta AI"
+          }
+        }
+      }
+    },
+    "Возврат из Meta AI обработан": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Returned from Meta AI"
+          }
+        }
+      }
+    },
+    "Сначала остановите текущий видеосимулятор.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the current video simulator first."
+          }
+        }
+      }
+    },
+    "Подключение к очкам…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting to glasses…"
+          }
+        }
+      }
+    },
+    "Не удалось начать сессию": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start the session"
+          }
+        }
+      }
+    },
+    "Остановка сессии…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping session…"
+          }
+        }
+      }
+    },
+    "Сначала остановите DAT-сессию.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the DAT session first."
+          }
+        }
+      }
+    },
+    "Видео не выбрано.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No video was selected."
+          }
+        }
+      }
+    },
+    "Неизвестное состояние сессии": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown session state"
+          }
+        }
+      }
+    },
+    "Подтвердите доступ к камере в Meta AI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm camera access in Meta AI"
+          }
+        }
+      }
+    },
+    "Доступ к камере очков не предоставлен": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses camera access was not granted"
+          }
+        }
+      }
+    },
+    "DAT SDK не настроен.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT SDK is not configured."
+          }
+        }
+      }
+    },
+    "DAT не создал поток камеры.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT did not create a camera stream."
+          }
+        }
+      }
+    },
+    "Ожидание запуска камеры и дисплея…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for camera and display to start…"
+          }
+        }
+      }
+    },
+    "Не удалось запустить камеру или дисплей": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start camera or display"
+          }
+        }
+      }
+    },
+    "Не удалось начать обработку кадров": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start frame processing"
+          }
+        }
+      }
+    },
+    "Получение кадров с очков…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receiving frames from glasses…"
+          }
+        }
+      }
+    },
+    "Поток камеры остановлен": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera stream stopped"
+          }
+        }
+      }
+    },
+    "Поток камеры DAT остановлен.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT camera stream stopped."
+          }
+        }
+      }
+    },
+    "Дисплей подключён; запускаю pipeline…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display connected; starting pipeline…"
+          }
+        }
+      }
+    },
+    "Дисплей остановлен": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display stopped"
+          }
+        }
+      }
+    },
+    "Дисплей очков остановлен.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses display stopped."
+          }
+        }
+      }
+    },
+    "Неизвестное состояние дисплея": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown display state"
+          }
+        }
+      }
+    },
+    "Сессия остановлена": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session stopped"
+          }
+        }
+      }
+    },
+    "Увеличение": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
+        }
+      }
+    },
+    "Core ML-модель не подключена; Quality использует Core Image fallback.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Core ML model is configured; Quality uses the Core Image fallback."
+          }
+        }
+      }
+    },
+    "DAT VideoFrame не содержит CVPixelBuffer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The DAT VideoFrame does not contain a CVPixelBuffer."
+          }
+        }
+      }
+    },
+    "send() завершён": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "send() completed"
+          }
+        }
+      }
+    },
+    "мс": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ms"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

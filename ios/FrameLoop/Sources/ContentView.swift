@@ -64,9 +64,16 @@ struct ContentView: View {
                 .frame(maxHeight: 220)
             }
 
-            Text("Получено кадров: \(viewModel.frameMetrics.receivedFrameCount)")
+            HStack {
+                Text("Получено кадров")
+                Text(String(viewModel.frameMetrics.receivedFrameCount))
+                    .monospacedDigit()
+            }
             #if DEBUG
-            Text("Последняя подпись проверки: \(viewModel.lastSentLabel ?? "—")")
+            HStack {
+                Text("Последняя подпись проверки")
+                Text(viewModel.lastSentLabel ?? "—")
+            }
             #endif
             if let error = viewModel.frameMetrics.lastError {
                 Text(error)
@@ -107,9 +114,12 @@ struct ContentView: View {
                 .multilineTextAlignment(.center)
 
             if let name = viewModel.selectedVideoName {
-                Text("Файл: \(name)")
-                    .font(.caption)
-                    .lineLimit(1)
+                HStack {
+                    Text("Файл")
+                    Text(name)
+                        .lineLimit(1)
+                }
+                .font(.caption)
             }
 
             HStack {
@@ -128,7 +138,7 @@ struct ContentView: View {
             }
 
             HStack(spacing: 10) {
-                Text("Zoom")
+                Text("Увеличение")
                     .accessibilityHidden(true)
                 Slider(
                     value: Binding(
@@ -225,7 +235,7 @@ struct ContentView: View {
                 range: 100...1_000,
                 step: 100,
                 accessibilityLabel: "Минимальный интервал отправки",
-                suffix: " мс",
+                suffix: " \(String(localized: "мс"))",
                 setValue: viewModel.setSendInterval
             )
         }
@@ -288,11 +298,11 @@ struct ContentView: View {
                 format(metrics.decodeMilliseconds),
                 format(metrics.enhanceMilliseconds),
                 format(metrics.adaptMilliseconds),
-            ].joined(separator: " / ") + " мс")
+            ].joined(separator: " / ") + " \(String(localized: "мс"))")
             metric("send() / кадр→завершение", values: [
                 format(metrics.sendMilliseconds),
                 format(metrics.endToEndMilliseconds),
-            ].joined(separator: " / ") + " мс")
+            ].joined(separator: " / ") + " \(String(localized: "мс"))")
             metric(
                 "Сброшено / thermal / батарея",
                 values: "\(metrics.droppedFrames) / \(metrics.thermalState) / \(metrics.batteryPercent.map(String.init) ?? "—")%"
@@ -311,7 +321,7 @@ struct ContentView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func metric(_ title: String, values: String) -> some View {
+    private func metric(_ title: LocalizedStringKey, values: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
             Spacer(minLength: 8)
@@ -354,10 +364,10 @@ struct ContentView: View {
 
     private func modeTitle(_ mode: EnhancementMode) -> String {
         return switch mode {
-        case .live: "Live"
-        case .balanced: "Balanced"
-        case .quality: "Quality"
-        case .automatic: "Auto"
+        case .live: String(localized: "Live")
+        case .balanced: String(localized: "Balanced")
+        case .quality: String(localized: "Quality")
+        case .automatic: String(localized: "Auto")
         }
     }
 }

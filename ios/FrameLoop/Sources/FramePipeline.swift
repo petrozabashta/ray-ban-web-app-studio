@@ -60,13 +60,13 @@ enum FramePipelineError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidPixelBuffer:
-            return "Кадр не содержит корректный пиксельный буфер."
+            return String(localized: "Кадр не содержит корректный пиксельный буфер.")
         case .renderingFailed:
-            return "Не удалось подготовить изображение 600×600."
+            return String(localized: "Не удалось подготовить изображение 600×600.")
         case .sinkNotRunning:
-            return "Приёмник изображения не запущен."
+            return String(localized: "Приёмник изображения не запущен.")
         case .sourceAlreadyRunning:
-            return "Источник кадров уже запущен."
+            return String(localized: "Источник кадров уже запущен.")
         }
     }
 }
@@ -370,7 +370,7 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
 @Observable
 @MainActor
 final class FrameMetricsModel {
-    private(set) var status = "Остановлено"
+    private(set) var status = String(localized: "Остановлено")
     private(set) var isRunning = false
     private(set) var receivedFrameCount: UInt64 = 0
     private(set) var effectiveMode: EnhancementMode = .live
@@ -412,7 +412,7 @@ final class FrameMetricsModel {
         droppedFrames = 0
         receivedFrameCount = 0
         lastError = nil
-        status = "Запуск…"
+        status = String(localized: "Запуск…")
         isRunning = false
     }
 
@@ -454,7 +454,7 @@ final class FrameMetricsModel {
             ? Double(completedAt - frame.receivedAtNanoseconds) / 1_000_000
             : nil
         completedSendFPS = sendRate.record(frameCount: 1, at: completedAt)
-        status = "send() завершён; физический показ кадра не подтверждён"
+        status = String(localized: "send() завершён; физический показ кадра не подтверждён")
     }
 
     func recordSendFailure(
@@ -467,17 +467,17 @@ final class FrameMetricsModel {
         if let startedAt, let completedAt, completedAt >= startedAt {
             sendMilliseconds = Double(completedAt - startedAt) / 1_000_000
         }
-        status = "Ошибка отправки кадра"
+        status = String(localized: "Ошибка отправки кадра")
     }
 
     func recordProcessingFailure(_ message: String) {
         lastError = message
-        status = "Ошибка обработки кадра"
+        status = String(localized: "Ошибка обработки кадра")
     }
 
     func recordSourceFailure(_ message: String) {
         lastError = message
-        status = "Ошибка источника видео"
+        status = String(localized: "Ошибка источника видео")
     }
 
     func recordSendQueueDrops(_ total: UInt64) {
@@ -685,7 +685,7 @@ actor FramePipeline {
 
         self.source = source
         isRunning = true
-        await metrics.setStatus("Источник запущен", isRunning: true)
+        await metrics.setStatus(String(localized: "Источник запущен"), isRunning: true)
         sourceTask = Task { [weak self] in
             for await event in events {
                 guard !Task.isCancelled else { break }
@@ -711,7 +711,7 @@ actor FramePipeline {
         sourceTask = nil
         source = nil
         await sender.stop()
-        await metrics.setStatus("Остановлено", isRunning: false)
+        await metrics.setStatus(String(localized: "Остановлено"), isRunning: false)
     }
 
     private func consume(_ event: SourceEvent) async {
@@ -742,6 +742,6 @@ actor FramePipeline {
         isRunning = false
         sourceTask = nil
         source = nil
-        await metrics.setStatus("Видео завершено", isRunning: false)
+        await metrics.setStatus(String(localized: "Видео завершено"), isRunning: false)
     }
 }

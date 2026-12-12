@@ -204,15 +204,15 @@ private enum VideoFileSourceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .alreadyRunning:
-            return "Источник видео уже запущен."
+            return String(localized: "Источник видео уже запущен.")
         case .noVideoTrack:
-            return "В выбранном файле не найдена видеодорожка."
+            return String(localized: "В выбранном файле не найдена видеодорожка.")
         case .cannotReadVideo:
-            return "Не удалось прочитать видеофайл."
+            return String(localized: "Не удалось прочитать видеофайл.")
         case .cannotStartReading:
-            return "Не удалось начать декодирование видео."
+            return String(localized: "Не удалось начать декодирование видео.")
         case .invalidVideoFrame:
-            return "Видео содержит кадр без изображения."
+            return String(localized: "Видео содержит кадр без изображения.")
         }
     }
 }

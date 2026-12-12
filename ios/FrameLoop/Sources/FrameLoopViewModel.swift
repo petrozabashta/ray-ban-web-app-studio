@@ -8,7 +8,7 @@ import UIKit
 @Observable
 @MainActor
 final class FrameLoopViewModel {
-    private(set) var status = "Подключите приложение к Meta AI"
+    private(set) var status = String(localized: "Подключите приложение к Meta AI")
     private(set) var currentImage: UIImage?
     private(set) var lastSentLabel: String?
     private(set) var isStarting = false
@@ -53,20 +53,20 @@ final class FrameLoopViewModel {
             wearables = Wearables.shared
         } catch {
             wearables = nil
-            status = "Не удалось настроить DAT"
+            status = String(localized: "Не удалось настроить DAT")
             presentError(error.localizedDescription)
         }
     }
 
     func registerWithMetaAI() async {
         guard let wearables else {
-            presentError("DAT SDK не настроен.")
+            presentError(String(localized: "DAT SDK не настроен."))
             return
         }
 
         do {
             try await wearables.startRegistration()
-            status = "Завершите подключение в Meta AI"
+            status = String(localized: "Завершите подключение в Meta AI")
         } catch {
             presentError(error.localizedDescription)
         }
@@ -77,7 +77,7 @@ final class FrameLoopViewModel {
 
         do {
             if try await wearables.handleUrl(url) {
-                status = "Возврат из Meta AI обработан"
+                status = String(localized: "Возврат из Meta AI обработан")
             }
         } catch {
             presentError(error.localizedDescription)
@@ -87,17 +87,17 @@ final class FrameLoopViewModel {
     func startDemo() {
         guard !isStarting, deviceSession == nil else { return }
         guard !frameMetrics.isRunning else {
-            presentError("Сначала остановите текущий видеосимулятор.")
+            presentError(String(localized: "Сначала остановите текущий видеосимулятор."))
             return
         }
         guard let wearables else {
-            presentError("DAT SDK не настроен.")
+            presentError(String(localized: "DAT SDK не настроен."))
             return
         }
 
         isStarting = true
         isStopping = false
-        status = "Подключение к очкам…"
+        status = String(localized: "Подключение к очкам…")
         lastSentLabel = nil
         currentImage = nil
         displayIsReady = false
@@ -131,7 +131,7 @@ final class FrameLoopViewModel {
             datSessionGeneration = nil
             sessionToken = nil
             sessionTokenBag.clear()
-            status = "Не удалось начать сессию"
+            status = String(localized: "Не удалось начать сессию")
             presentError(error.localizedDescription)
         }
     }
@@ -139,7 +139,7 @@ final class FrameLoopViewModel {
     func stopDemo() {
         guard let deviceSession else { return }
         isStopping = true
-        status = "Остановка сессии…"
+        status = String(localized: "Остановка сессии…")
         let session = deviceSession
         let pipeline = datPipeline
         Task { @MainActor in
@@ -150,11 +150,11 @@ final class FrameLoopViewModel {
 
     func startVideoSimulator(url: URL) {
         guard deviceSession == nil else {
-            presentError("Сначала остановите DAT-сессию.")
+            presentError(String(localized: "Сначала остановите DAT-сессию."))
             return
         }
         guard !frameMetrics.isRunning else {
-            presentError("Сначала остановите текущий видеосимулятор.")
+            presentError(String(localized: "Сначала остановите текущий видеосимулятор."))
             return
         }
         selectedVideoName = url.lastPathComponent
@@ -227,7 +227,7 @@ final class FrameLoopViewModel {
         switch result {
         case .success(let urls):
             guard let url = urls.first else {
-                presentError("Видео не выбрано.")
+                presentError(String(localized: "Видео не выбрано."))
                 return
             }
             startVideoSimulator(url: url)
@@ -344,14 +344,14 @@ final class FrameLoopViewModel {
         case .starting, .idle, .paused, .stopping:
             break
         @unknown default:
-            status = "Неизвестное состояние сессии"
+            status = String(localized: "Неизвестное состояние сессии")
         }
     }
 
     private func startCapabilities(in session: DeviceSession) async {
         guard let wearables else {
             isStarting = false
-            presentError("DAT SDK не настроен.")
+            presentError(String(localized: "DAT SDK не настроен."))
             return
         }
 
@@ -359,13 +359,13 @@ final class FrameLoopViewModel {
             var permission = try await wearables.checkPermissionStatus(.camera)
             guard deviceSession === session, !isStopping else { return }
             if permission != .granted {
-                status = "Подтвердите доступ к камере в Meta AI"
+                status = String(localized: "Подтвердите доступ к камере в Meta AI")
                 permission = try await wearables.requestPermission(.camera)
             }
             guard deviceSession === session, !isStopping else { return }
             guard permission == .granted else {
                 isStarting = false
-                status = "Доступ к камере очков не предоставлен"
+                status = String(localized: "Доступ к камере очков не предоставлен")
                 return
             }
 
@@ -387,7 +387,7 @@ final class FrameLoopViewModel {
             )
             guard let camera = try session.addCamera(config: configuration) else {
                 isStarting = false
-                presentError("DAT не создал поток камеры.")
+                presentError(String(localized: "DAT не создал поток камеры."))
                 return
             }
             self.camera = camera
@@ -417,17 +417,16 @@ final class FrameLoopViewModel {
                 }
                 self.currentImage = frame.image
                 self.lastSentLabel = label
-                self.status = label.map { "send() завершён: \($0)" }
-                    ?? "send() завершён"
+                self.status = String(localized: "send() завершён")
             }
             datCameraSource = source
             datDisplaySink = sink
-            status = "Ожидание запуска камеры и дисплея…"
+            status = String(localized: "Ожидание запуска камеры и дисплея…")
             startDATPipelineIfReady(in: session)
         } catch {
             guard deviceSession === session, !isStopping else { return }
             isStarting = false
-            status = "Не удалось запустить камеру или дисплей"
+            status = String(localized: "Не удалось запустить камеру или дисплей")
             presentError(error.localizedDescription)
         }
     }
@@ -469,7 +468,7 @@ final class FrameLoopViewModel {
                 guard let self, self.deviceSession === session else { return }
                 self.isPipelineStarting = false
                 self.isStarting = false
-                self.status = "Не удалось начать обработку кадров"
+                self.status = String(localized: "Не удалось начать обработку кадров")
                 self.presentError(error.localizedDescription)
                 self.stopDATPipeline()
             }
@@ -481,12 +480,12 @@ final class FrameLoopViewModel {
         if state == .streaming {
             hasObservedStreamingState = true
             isStarting = false
-            status = "Получение кадров с очков…"
+            status = String(localized: "Получение кадров с очков…")
         } else if state == .stopped, hasObservedStreamingState {
-            status = "Поток камеры остановлен"
+            status = String(localized: "Поток камеры остановлен")
             isStarting = false
             hasObservedStreamingState = false
-            presentError("Поток камеры DAT остановлен.")
+            presentError(String(localized: "Поток камеры DAT остановлен."))
             stopDATPipeline()
         }
     }
@@ -496,22 +495,22 @@ final class FrameLoopViewModel {
         switch state {
         case .started:
             displayIsReady = true
-            status = "Дисплей подключён; запускаю pipeline…"
+            status = String(localized: "Дисплей подключён; запускаю pipeline…")
             startDATPipelineIfReady(in: session)
         case .stopped:
             displayIsReady = false
-            status = "Дисплей остановлен"
+            status = String(localized: "Дисплей остановлен")
             if !isStopping {
                 isStarting = false
                 if datPipeline != nil {
-                    presentError("Дисплей очков остановлен.")
+                    presentError(String(localized: "Дисплей очков остановлен."))
                     stopDATPipeline()
                 }
             }
         case .starting, .stopping:
             break
         @unknown default:
-            status = "Неизвестное состояние дисплея"
+            status = String(localized: "Неизвестное состояние дисплея")
         }
     }
 
@@ -545,7 +544,7 @@ final class FrameLoopViewModel {
         hasObservedStreamingState = false
         isStarting = false
         isStopping = false
-        status = "Сессия остановлена"
+        status = String(localized: "Сессия остановлена")
     }
 
     private func presentError(_ message: String) {
