@@ -1,4 +1,5 @@
 import CoreImage
+import CoreFoundation
 import CoreML
 import CoreVideo
 import FrameLoopCore
@@ -145,6 +146,43 @@ enum AutoROIDetector {
             x: min(max(best.box.midX, 0), 1),
             y: min(max(best.box.midY, 0), 1)
         )
+    }
+}
+
+enum FrameSharpnessEstimator {
+    static func score(of frame: CapturedFrame) throws -> Double {
+        let image = FrameImageGeometry.orientedImage(
+            from: frame.pixelBuffer,
+            orientation: frame.orientation
+        )
+        return try score(
+            of: image,
+            using: CoreImageFrameEnhancer.makeContext()
+        )
+    }
+
+    static func score(of image: CIImage, using context: CIContext) throws -> Double {
+        let extent = image.extent.integral
+        let edgeAverage = image
+            .applyingFilter("CIEdges", parameters: ["inputIntensity": 1.0])
+            .applyingFilter(
+                "CIAreaAverage",
+                parameters: [kCIInputExtentKey: CIVector(cgRect: extent)]
+            )
+        let pixelRect = CGRect(x: 0, y: 0, width: 1, height: 1)
+        guard let pixel = context.createCGImage(edgeAverage, from: pixelRect),
+              let data = pixel.dataProvider?.data,
+              CFDataGetLength(data) >= 3,
+              let bytes = CFDataGetBytePtr(data)
+        else {
+            throw FramePipelineError.renderingFailed
+        }
+
+        let score = (Double(bytes[0]) + Double(bytes[1]) + Double(bytes[2])) / (3 * 255)
+        guard score.isFinite else {
+            throw FramePipelineError.renderingFailed
+        }
+        return score
     }
 }
 
@@ -302,7 +340,7 @@ final class BalancedFrameEnhancer: FrameEnhancer, @unchecked Sendable {
         baseSettings.mode = .live
         let processed = try base.enhance(frame, settings: baseSettings)
         let currentImage = CIImage(cgImage: processed.image)
-        let score = try sharpnessScore(of: currentImage)
+        let score = try FrameSharpnessEstimator.score(of: currentImage, using: context)
         let minimumAcceptedScore = (sharpnessHistory.max() ?? 0) * 0.55
         let shouldAccumulate = history.isEmpty || score >= minimumAcceptedScore
 
@@ -411,30 +449,6 @@ final class BalancedFrameEnhancer: FrameEnhancer, @unchecked Sendable {
             throw FramePipelineError.renderingFailed
         }
         return result
-    }
-
-    private func sharpnessScore(of image: CIImage) throws -> Double {
-        let extent = image.extent.integral
-        let edgeAverage = image
-            .applyingFilter("CIEdges", parameters: ["inputIntensity": 1.0])
-            .applyingFilter(
-                "CIAreaAverage",
-                parameters: [kCIInputExtentKey: CIVector(cgRect: extent)]
-            )
-        let pixelRect = CGRect(x: 0, y: 0, width: 1, height: 1)
-        guard let pixel = context.createCGImage(edgeAverage, from: pixelRect),
-              let data = pixel.dataProvider?.data,
-              CFDataGetLength(data) >= 3,
-              let bytes = CFDataGetBytePtr(data)
-        else {
-            throw FramePipelineError.renderingFailed
-        }
-
-        let score = (Double(bytes[0]) + Double(bytes[1]) + Double(bytes[2])) / (3 * 255)
-        guard score.isFinite else {
-            throw FramePipelineError.renderingFailed
-        }
-        return score
     }
 
     private func average(_ images: [CIImage]) -> CIImage {
@@ -1421,6 +1435,10 @@ actor FramePipeline {
     private var source: (any GlassesSource)?
     private var sourceTask: Task<Void, Never>?
     private var isRunning = false
+    private var isFreezingFrame = false
+    private var recentFrames: [CapturedFrame] = []
+
+    private static let maximumRecentFrameCount = 3
 
     init(
         sink: any GlassesDisplaySink,
@@ -1443,6 +1461,8 @@ actor FramePipeline {
     func start(source: any GlassesSource) async throws {
         guard !isRunning else { return }
         await metrics.reset()
+        isFreezingFrame = false
+        recentFrames.removeAll(keepingCapacity: true)
         let events = try await source.start()
         do {
             try await sender.start()
@@ -1468,9 +1488,57 @@ actor FramePipeline {
         await sender.updateMinimumInterval(settings.minimumSendIntervalNanoseconds)
     }
 
+    func freezeBestFrame() async {
+        guard isRunning, !isFreezingFrame, !recentFrames.isEmpty else { return }
+        isFreezingFrame = true
+        await metrics.setStatus(String(localized: "Selecting sharpest frame…"))
+        await source?.stop()
+        if let sourceTask {
+            await sourceTask.value
+        }
+        guard isRunning else {
+            isFreezingFrame = false
+            return
+        }
+
+        do {
+            let frame = try bestRecentFrame()
+            var qualitySettings = settings
+            qualitySettings.requestedMode = .quality
+            qualitySettings.mode = .quality
+            let enhanced = try enhancer.enhance(frame, settings: qualitySettings)
+            let output = try adapter.adapt(enhanced, settings: qualitySettings)
+            await metrics.recordProcessing(
+                output,
+                at: DispatchTime.now().uptimeNanoseconds
+            )
+            await sender.submit(output)
+            await sender.finishInput()
+            guard isRunning else {
+                isFreezingFrame = false
+                return
+            }
+            await metrics.setStatus(
+                String(localized: "Best frame sent; camera stopped."),
+                isRunning: false
+            )
+        } catch {
+            await metrics.recordProcessingFailure(error.localizedDescription)
+            await sender.finishInput()
+        }
+
+        isRunning = false
+        sourceTask = nil
+        source = nil
+        recentFrames.removeAll(keepingCapacity: true)
+        isFreezingFrame = false
+    }
+
     func stop() async {
         guard isRunning else { return }
         isRunning = false
+        isFreezingFrame = false
+        recentFrames.removeAll(keepingCapacity: true)
         sourceTask?.cancel()
         await source?.stop()
         if let sourceTask {
@@ -1483,11 +1551,15 @@ actor FramePipeline {
     }
 
     private func consume(_ event: SourceEvent) async {
-        guard isRunning else { return }
+        guard isRunning, !isFreezingFrame else { return }
         switch event {
         case .failure(let message):
             await metrics.recordSourceFailure(message)
         case .frame(let frame):
+            recentFrames.append(frame)
+            if recentFrames.count > Self.maximumRecentFrameCount {
+                recentFrames.removeFirst()
+            }
             await metrics.recordInput(frame)
             do {
                 let enhanced = try enhancer.enhance(frame, settings: settings)
@@ -1504,12 +1576,28 @@ actor FramePipeline {
     }
 
     private func inputDidFinish() async {
-        guard isRunning else { return }
+        guard isRunning, !isFreezingFrame else { return }
         await sender.finishInput()
         guard isRunning else { return }
         isRunning = false
         sourceTask = nil
         source = nil
+        recentFrames.removeAll(keepingCapacity: true)
         await metrics.setStatus(String(localized: "Видео завершено"), isRunning: false)
+    }
+
+    private func bestRecentFrame() throws -> CapturedFrame {
+        guard var best = recentFrames.first else {
+            throw FramePipelineError.invalidPixelBuffer
+        }
+        var bestScore = try FrameSharpnessEstimator.score(of: best)
+        for frame in recentFrames.dropFirst() {
+            let score = try FrameSharpnessEstimator.score(of: frame)
+            if score >= bestScore {
+                best = frame
+                bestScore = score
+            }
+        }
+        return best
     }
 }

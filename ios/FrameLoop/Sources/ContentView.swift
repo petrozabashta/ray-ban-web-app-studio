@@ -205,6 +205,15 @@ struct ContentView: View {
                 viewModel.isDetectingAutoROI
                     || viewModel.frameMetrics.latestCapturedFrame == nil
             )
+            Button("Freeze best frame") {
+                viewModel.freezeBestFrame()
+            }
+            .buttonStyle(.bordered)
+            .disabled(
+                !viewModel.frameMetrics.isRunning
+                    || viewModel.isFreezingBestFrame
+                    || viewModel.frameMetrics.latestCapturedFrame == nil
+            )
 
             Picker(
                 "Режим обработки",

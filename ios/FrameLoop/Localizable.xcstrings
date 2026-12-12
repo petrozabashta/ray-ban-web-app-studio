@@ -449,6 +449,54 @@
         }
       }
     },
+    "Freeze best frame": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freeze best frame"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заморозить лучший кадр"
+          }
+        }
+      }
+    },
+    "Selecting sharpest frame…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selecting sharpest frame…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбираю самый резкий кадр…"
+          }
+        }
+      }
+    },
+    "Best frame sent; camera stopped.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best frame sent; camera stopped."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лучший кадр отправлен; камера остановлена."
+          }
+        }
+      }
+    },
     "No recent frame is available for Auto ROI.": {
       "localizations": {
         "en": {

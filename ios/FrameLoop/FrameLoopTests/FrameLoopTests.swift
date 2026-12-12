@@ -128,6 +128,70 @@ final class FrameLoopTests: XCTestCase {
         XCTAssertNil(try AutoROIDetector.center(for: frame))
     }
 
+    func testFrameSharpnessRanksPatternAboveBlankFrame() throws {
+        let blankFrame = CapturedFrame(
+            pixelBuffer: try makePixelBuffer(width: 160, height: 120),
+            sequence: 1,
+            receivedAtNanoseconds: 1,
+            decodeDurationNanoseconds: 0,
+            orientation: .up
+        )
+        let patternedFrame = CapturedFrame(
+            pixelBuffer: try makePatternedPixelBuffer(width: 160, height: 120),
+            sequence: 2,
+            receivedAtNanoseconds: 2,
+            decodeDurationNanoseconds: 0,
+            orientation: .up
+        )
+
+        XCTAssertGreaterThan(
+            try FrameSharpnessEstimator.score(of: patternedFrame),
+            try FrameSharpnessEstimator.score(of: blankFrame)
+        )
+    }
+
+    func testFreezeBestFrameStopsSourceAndSendsQualityPass() async throws {
+        let metrics = await MainActor.run { FrameMetricsModel() }
+        let source = TestFrameSource()
+        let sink = TestDisplaySink()
+        let pipeline = FramePipeline(
+            sink: sink,
+            metrics: metrics,
+            settings: FrameProcessingSettings(layout: .fullFrame)
+        )
+        try await pipeline.start(source: source)
+        let frame = CapturedFrame(
+            pixelBuffer: try makePatternedPixelBuffer(width: 160, height: 120),
+            sequence: 1,
+            receivedAtNanoseconds: 1,
+            decodeDurationNanoseconds: 0,
+            orientation: .up
+        )
+        await source.yield(frame)
+
+        for _ in 0..<100 {
+            let hasProcessedFrame = await MainActor.run {
+                metrics.latestCapturedFrame != nil && metrics.enhanceMilliseconds != nil
+            }
+            if hasProcessedFrame { break }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        let hasProcessedFrame = await MainActor.run {
+            metrics.latestCapturedFrame != nil && metrics.enhanceMilliseconds != nil
+        }
+        XCTAssertTrue(hasProcessedFrame)
+        let sendCountBeforeFreeze = await sink.sentFrameCount
+
+        await pipeline.freezeBestFrame()
+
+        let sourceStopped = await source.isStopped
+        let sendCountAfterFreeze = await sink.sentFrameCount
+        let pipelineIsRunning = await MainActor.run { metrics.isRunning }
+        XCTAssertTrue(sourceStopped)
+        XCTAssertGreaterThan(sendCountAfterFreeze, sendCountBeforeFreeze)
+        XCTAssertFalse(pipelineIsRunning)
+    }
+
     private func makePixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
         var pixelBuffer: CVPixelBuffer?
         let attributes = [
@@ -159,6 +223,7 @@ final class FrameLoopTests: XCTestCase {
                 bytes[y * CVPixelBufferGetBytesPerRow(buffer) + x * 4 + 3] = 255
             }
         }
+
         return buffer
     }
 
@@ -180,6 +245,49 @@ final class FrameLoopTests: XCTestCase {
                 bytes[offset + 3] = 255
             }
         }
+
         return buffer
+    }
+}
+
+private actor TestFrameSource: GlassesSource {
+    private var continuation: AsyncStream<SourceEvent>.Continuation?
+    private(set) var isStopped = false
+
+    func start() async throws -> AsyncStream<SourceEvent> {
+        let (stream, continuation) = AsyncStream<SourceEvent>.makeStream(
+            bufferingPolicy: .bufferingNewest(1)
+        )
+        self.continuation = continuation
+        isStopped = false
+        return stream
+    }
+
+    func yield(_ frame: CapturedFrame) {
+        continuation?.yield(.frame(frame))
+    }
+
+    func stop() async {
+        isStopped = true
+        continuation?.finish()
+        continuation = nil
+    }
+}
+
+private actor TestDisplaySink: GlassesDisplaySink {
+    private var isRunning = false
+    private(set) var sentFrameCount = 0
+
+    func start() async throws {
+        isRunning = true
+    }
+
+    func send(_ frame: DisplayFrame) async throws {
+        guard isRunning else { throw FramePipelineError.sinkNotRunning }
+        sentFrameCount += 1
+    }
+
+    func stop() async {
+        isRunning = false
     }
 }

@@ -19,6 +19,7 @@ final class FrameLoopViewModel {
     var isVideoImporterPresented = false
     var showsMetrics = true
     private(set) var isDetectingAutoROI = false
+    private(set) var isFreezingBestFrame = false
 
     private let wearables: (any WearablesInterface)?
     private var deviceSession: DeviceSession?
@@ -239,6 +240,18 @@ final class FrameLoopViewModel {
             } catch {
                 presentError(error.localizedDescription)
             }
+        }
+    }
+
+    func freezeBestFrame() {
+        guard !isFreezingBestFrame, frameMetrics.isRunning else { return }
+        let pipeline = deviceSession == nil ? simulatorPipeline : datPipeline
+        guard let pipeline else { return }
+
+        isFreezingBestFrame = true
+        Task { @MainActor in
+            await pipeline.freezeBestFrame()
+            isFreezingBestFrame = false
         }
     }
 

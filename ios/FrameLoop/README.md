@@ -19,8 +19,9 @@ Native iOS proof of concept for Meta Wearables Device Access Toolkit (DAT), with
 5. Launch the app. No camera, microphone, or sensor permission is requested at launch.
 6. To test without glasses, tap **Выбрать видео** in the simulator section. The selected local video is decoded into a latest-frame pipeline and rendered in a `600×600` preview. Use the slider or pinch gesture for a 1–10× ROI zoom; mode, layout, contrast, brightness, and send pacing are adjustable while running.
 7. **Auto ROI** uses on-device Vision face and text detection on the latest in-memory frame; it neither uploads nor saves the image.
-8. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
-9. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
+8. **Freeze best frame** stops the source, ranks up to three recent frames by edge-energy, then runs the Quality enhancer once. If no model is bundled or inference fails, the existing Balanced fallback is used. Start the source again to resume.
+9. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
+10. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
 
 The DAT PoC requests a `720×1280` raw stream at 15 FPS. Its display updates are serialized, and newer source frames replace the single pending frame. The simulator also uses a one-frame newest buffer and a serialized, paced sink. Metrics report send-call completion; they do not claim that a frame was physically shown.
 
