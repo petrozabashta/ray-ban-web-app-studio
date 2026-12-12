@@ -48,7 +48,7 @@ enum DisplayLayout: String, CaseIterable, Sendable, Equatable, Hashable {
 
 struct FrameProcessingSettings: Sendable {
     var zoom: Double = 1
-    var roiCenter: NormalizedPoint = .center
+    var roiCenter: FrameLoopCore.NormalizedPoint = .center
     var requestedMode: EnhancementMode = .live
     var mode: EnhancementMode = .live
     var layout: DisplayLayout = .fullFrame
