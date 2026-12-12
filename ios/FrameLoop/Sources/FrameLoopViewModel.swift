@@ -109,7 +109,7 @@ final class FrameLoopViewModel {
         } catch {
             wearables = nil
             status = String(localized: "Не удалось настроить DAT")
-            presentError(error.localizedDescription)
+            presentError(localizedDATErrorMessage(error))
         }
     }
 
@@ -124,7 +124,7 @@ final class FrameLoopViewModel {
             registrationStatus = String(localized: "Waiting for Meta AI callback")
             status = String(localized: "Завершите подключение в Meta AI")
         } catch {
-            presentError(error.localizedDescription)
+            presentError(localizedDATErrorMessage(error))
         }
     }
 
@@ -140,7 +140,7 @@ final class FrameLoopViewModel {
                 status = String(localized: "Возврат из Meta AI обработан")
             }
         } catch {
-            presentError(error.localizedDescription)
+            presentError(localizedDATErrorMessage(error))
         }
     }
 
@@ -207,7 +207,7 @@ final class FrameLoopViewModel {
             session.errorPublisher.listen { [weak self] error in
                 Task { @MainActor [weak self] in
                     guard let self, self.deviceSession === session else { return }
-                    self.presentError(error.localizedDescription)
+                    self.presentError(localizedDATErrorMessage(error))
                 }
             }.store(in: sessionTokenBag)
             try session.start()
@@ -220,7 +220,7 @@ final class FrameLoopViewModel {
             sessionTokenBag.clear()
             shouldReconnectDAT = false
             status = String(localized: "Не удалось начать сессию")
-            presentError(error.localizedDescription)
+            presentError(localizedDATErrorMessage(error))
         }
     }
 
@@ -513,7 +513,7 @@ final class FrameLoopViewModel {
                 : String(localized: "Camera permission not granted")
         } catch {
             cameraPermissionStatus = String(localized: "Permission status unavailable")
-            diagnosticPermissionError = error.localizedDescription
+            diagnosticPermissionError = localizedDATErrorMessage(error)
         }
     }
 
@@ -699,7 +699,7 @@ final class FrameLoopViewModel {
             let streamError = camera.stream.errorPublisher.listen { [weak self] error in
                 Task { @MainActor [weak self] in
                     guard let self, self.deviceSession === session else { return }
-                    self.presentError(error.localizedDescription)
+                    self.presentError(localizedDATErrorMessage(error))
                 }
             }
             streamErrorToken = streamError
@@ -726,7 +726,7 @@ final class FrameLoopViewModel {
             shouldReconnectDAT = false
             isStarting = false
             status = String(localized: "Не удалось запустить камеру или дисплей")
-            presentError(error.localizedDescription)
+            presentError(localizedDATErrorMessage(error))
             session.stop()
         }
     }
@@ -812,7 +812,7 @@ final class FrameLoopViewModel {
             presentError(
                 String(localized: "Glasses controls could not be started.")
                     + "\n"
-                    + error.localizedDescription
+                    + localizedDATErrorMessage(error)
             )
         }
     }

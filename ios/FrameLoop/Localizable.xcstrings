@@ -14,6 +14,12 @@
             "state": "translated",
             "value": "Balanced"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewogen"
+          }
         }
       }
     },
@@ -30,6 +36,12 @@
             "state": "translated",
             "value": "DEMO / MOCK: локальный видеофайл, без очков и облака."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DEMO / MOCK: lokale Videodatei; keine Brille und keine Cloud."
+          }
         }
       }
     },
@@ -42,6 +54,12 @@
           }
         },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live"
+          }
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Live"
@@ -62,6 +80,12 @@
             "state": "translated",
             "value": "Quality"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualität"
+          }
         }
       }
     },
@@ -74,6 +98,12 @@
           }
         },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Auto"
@@ -94,6 +124,12 @@
             "state": "translated",
             "value": "Zoom"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
+          }
         }
       }
     },
@@ -109,6 +145,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Контраст"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontrast"
           }
         }
       }
@@ -126,6 +168,12 @@
             "state": "translated",
             "value": "Кадр не содержит корректный пиксельный буфер."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Frame enthält keinen gültigen Pixelpuffer."
+          }
         }
       }
     },
@@ -141,6 +189,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Кадр появится после запуска DAT-сессии."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Frame wird angezeigt, sobald die DAT-Sitzung gestartet ist."
           }
         }
       }
@@ -158,6 +212,12 @@
             "state": "translated",
             "value": "Нет видеокадра"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Videoframe"
+          }
         }
       }
     },
@@ -173,6 +233,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ограничение по thermal, батарее или FPS: временно применяется Live."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperatur-, Akku- oder FPS-Beschränkungen: Vorübergehend wird Live verwendet."
           }
         }
       }
@@ -190,6 +256,12 @@
             "state": "translated",
             "value": "Ожидание кадра"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte auf einen Frame"
+          }
         }
       }
     },
@@ -205,6 +277,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключение очков DAT"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT-Brille verbinden"
           }
         }
       }
@@ -222,6 +300,12 @@
             "state": "translated",
             "value": "Последнее обработанное изображение"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt verarbeitetes Bild"
+          }
         }
       }
     },
@@ -237,6 +321,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Получено кадров"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfangene Frames"
           }
         }
       }
@@ -254,6 +344,12 @@
             "state": "translated",
             "value": "Последняя подпись проверки"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Testbeschriftung"
+          }
         }
       }
     },
@@ -269,6 +365,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ошибка приложения"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anwendungsfehler"
           }
         }
       }
@@ -286,6 +388,12 @@
             "state": "translated",
             "value": "Подключить приложение в Meta AI"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App in Meta AI verbinden"
+          }
         }
       }
     },
@@ -301,6 +409,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Остановить DAT-тест"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT-Test stoppen"
           }
         }
       }
@@ -318,6 +432,12 @@
             "state": "translated",
             "value": "Начать DAT-тест camera → display"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT-Kamera-zu-Display-Test starten"
+          }
         }
       }
     },
@@ -333,6 +453,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Симулятор конвейера"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline-Simulator"
           }
         }
       }
@@ -350,6 +476,12 @@
             "state": "translated",
             "value": "Файл"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei"
+          }
         }
       }
     },
@@ -365,6 +497,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выбрать видео"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video auswählen"
           }
         }
       }
@@ -382,6 +520,12 @@
             "state": "translated",
             "value": "Остановить симулятор"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulator stoppen"
+          }
         }
       }
     },
@@ -397,6 +541,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Цифровое увеличение"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digitalzoom"
           }
         }
       }
@@ -414,6 +564,12 @@
             "state": "translated",
             "value": "Показывать метрики"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metriken anzeigen"
+          }
         }
       }
     },
@@ -429,6 +585,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Экспортировать benchmark"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benchmark exportieren"
           }
         }
       }
@@ -446,6 +608,12 @@
             "state": "translated",
             "value": "Авто-ROI"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-ROI"
+          }
         }
       }
     },
@@ -461,6 +629,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Заморозить лучший кадр"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besten Frame einfrieren"
           }
         }
       }
@@ -478,6 +652,12 @@
             "state": "translated",
             "value": "Режим чтения"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesemodus"
+          }
         }
       }
     },
@@ -493,6 +673,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Читаемый текст не найден."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein lesbarer Text gefunden."
           }
         }
       }
@@ -510,6 +696,12 @@
             "state": "translated",
             "value": "Профиль дисплея"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displayprofil"
+          }
         }
       }
     },
@@ -525,6 +717,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Помещение"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Innenbereich"
           }
         }
       }
@@ -542,6 +740,12 @@
             "state": "translated",
             "value": "Улица"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Außenbereich"
+          }
         }
       }
     },
@@ -557,6 +761,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Высокий контраст"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoher Kontrast"
           }
         }
       }
@@ -574,6 +784,12 @@
             "state": "translated",
             "value": "Свои настройки"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzerdefiniert"
+          }
         }
       }
     },
@@ -589,6 +805,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Светлые контуры на чёрном фоне"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helle Konturen auf Schwarz"
           }
         }
       }
@@ -606,6 +828,12 @@
             "state": "translated",
             "value": "Монохром"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monochrom"
+          }
         }
       }
     },
@@ -621,6 +849,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Пропускать неизменившиеся кадры"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unveränderte Frames überspringen"
           }
         }
       }
@@ -638,6 +872,12 @@
             "state": "translated",
             "value": "Усиление краёв"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kantenverstärkung"
+          }
         }
       }
     },
@@ -653,6 +893,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Низкий заряд: нагрузка на обработку временно снижена."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niedriger Akkustand: Die Verarbeitung wird vorübergehend reduziert."
           }
         }
       }
@@ -670,6 +916,12 @@
             "state": "translated",
             "value": "Телефонное управление доступно; управление с очков недоступно."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonsteuerung aktiv; Steuerung über die Brille nicht verfügbar."
+          }
         }
       }
     },
@@ -685,6 +937,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Разрешение камеры"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kameraberechtigung"
           }
         }
       }
@@ -702,6 +960,12 @@
             "state": "translated",
             "value": "Заряд"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akku"
+          }
         }
       }
     },
@@ -717,6 +981,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Назад"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
           }
         }
       }
@@ -734,6 +1004,12 @@
             "state": "translated",
             "value": "Разрешение камеры предоставлено"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamerazugriff erlaubt"
+          }
         }
       }
     },
@@ -749,6 +1025,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Разрешение камеры не предоставлено"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamerazugriff nicht erlaubt"
           }
         }
       }
@@ -766,6 +1048,12 @@
             "state": "translated",
             "value": "Подключение"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung"
+          }
         }
       }
     },
@@ -781,6 +1069,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключите через Meta AI"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Meta AI verbinden"
           }
         }
       }
@@ -798,6 +1092,12 @@
             "state": "translated",
             "value": "Сессия активна"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung aktiv"
+          }
         }
       }
     },
@@ -814,6 +1114,12 @@
             "state": "translated",
             "value": "Подключение"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung wird hergestellt"
+          }
         }
       }
     },
@@ -826,6 +1132,12 @@
           }
         },
         "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT SDK"
+          }
+        },
+        "de": {
           "stringUnit": {
             "state": "translated",
             "value": "DAT SDK"
@@ -846,6 +1158,12 @@
             "state": "translated",
             "value": "Состояние устройства"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerätestatus"
+          }
         }
       }
     },
@@ -861,6 +1179,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Включите Developer Mode"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entwicklermodus aktivieren"
           }
         }
       }
@@ -878,6 +1202,12 @@
             "state": "translated",
             "value": "Отключено"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getrennt"
+          }
         }
       }
     },
@@ -893,6 +1223,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Экспорт содержит только состояние и числовые метрики. Изображения, видео, имена файлов и личные идентификаторы не включаются."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Export enthält nur Statusangaben und numerische Metriken. Bilder, Videos, Dateinamen und persönliche Kennungen sind ausgeschlossen."
           }
         }
       }
@@ -910,6 +1246,12 @@
             "state": "translated",
             "value": "Включите Developer Mode в Meta AI и установите DAT на совместимые очки по актуальной инструкции Meta."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiviere den Entwicklermodus in Meta AI und installiere DAT gemäß den aktuellen Anweisungen von Meta auf unterstützten Brillen."
+          }
         }
       }
     },
@@ -925,6 +1267,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Готово"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
           }
         }
       }
@@ -942,6 +1290,12 @@
             "state": "translated",
             "value": "Начало работы"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erste Schritte"
+          }
         }
       }
     },
@@ -957,6 +1311,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Экспорт метрик"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metrikexport"
           }
         }
       }
@@ -974,6 +1334,12 @@
             "state": "translated",
             "value": "Возврат из Meta AI получен в этом сеансе"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta-AI-Rückleitung in dieser Sitzung empfangen"
+          }
         }
       }
     },
@@ -989,6 +1355,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не проверено"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht geprüft"
           }
         }
       }
@@ -1006,6 +1378,12 @@
             "state": "translated",
             "value": "Далее"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
         }
       }
     },
@@ -1021,6 +1399,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Состояние разрешения недоступно"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berechtigungsstatus nicht verfügbar"
           }
         }
       }
@@ -1038,6 +1422,12 @@
             "state": "translated",
             "value": "Подготовить экспорт метрик"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metrikexport vorbereiten"
+          }
         }
       }
     },
@@ -1053,6 +1443,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Регистрация"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrierung"
           }
         }
       }
@@ -1070,6 +1466,12 @@
             "state": "translated",
             "value": "Регистрация не подтверждена в этом сеансе приложения"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrierung in dieser App-Sitzung nicht bestätigt"
+          }
         }
       }
     },
@@ -1085,6 +1487,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать инструкцию"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einrichtungsanleitung anzeigen"
           }
         }
       }
@@ -1102,6 +1510,12 @@
             "state": "translated",
             "value": "Пропустить"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
+          }
         }
       }
     },
@@ -1117,6 +1531,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запустите сеанс"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung starten"
           }
         }
       }
@@ -1134,6 +1554,12 @@
             "state": "translated",
             "value": "Нажмите на главном экране «Подключить приложение в Meta AI» и завершите регистрацию. Приложение подтвердит подключение после возврата callback из Meta AI."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf dem Hauptbildschirm auf „App in Meta AI verbinden“ und schließe die Registrierung ab. Die App bestätigt sie erst, wenn die Rückleitung von Meta AI eintrifft."
+          }
         }
       }
     },
@@ -1149,6 +1575,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нажмите «Начать» на главном экране. Разрешение камеры запрашивается через Meta AI только после этого действия. Не сворачивайте приложение; кадры обрабатываются локально."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf dem Hauptbildschirm auf „Start“. Die Kameraberechtigung wird erst nach dieser Aktion über Meta AI angefordert. Lass die App im Vordergrund; Frames werden lokal verarbeitet."
           }
         }
       }
@@ -1166,6 +1598,12 @@
             "state": "translated",
             "value": "Повторное подключение"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneute Verbindung"
+          }
         }
       }
     },
@@ -1181,6 +1619,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обновить состояние"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status aktualisieren"
           }
         }
       }
@@ -1198,6 +1642,12 @@
             "state": "translated",
             "value": "Образцов в памяти"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messwerte im Speicher"
+          }
         }
       }
     },
@@ -1213,6 +1663,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поделиться JSON-метриками"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metrik-JSON teilen"
           }
         }
       }
@@ -1230,6 +1686,12 @@
             "state": "translated",
             "value": "Состояние"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
         }
       }
     },
@@ -1245,6 +1707,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тепловое состояние"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperaturstatus"
           }
         }
       }
@@ -1262,6 +1730,12 @@
             "state": "translated",
             "value": "Неизвестно"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannt"
+          }
         }
       }
     },
@@ -1277,6 +1751,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ожидается возврат из Meta AI"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte auf Rückleitung von Meta AI"
           }
         }
       }
@@ -1294,6 +1774,12 @@
             "state": "translated",
             "value": "Приложение снова активно. Нажмите «Начать», чтобы подключиться."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App ist wieder im Vordergrund. Tippe auf „Start“, um die Verbindung wiederherzustellen."
+          }
         }
       }
     },
@@ -1309,6 +1795,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет доступа к камере для автоподключения. Нажмите «Начать» и повторите попытку."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während der automatischen Wiederverbindung ist kein Kamerazugriff verfügbar. Tippe auf „Start“, um es erneut zu versuchen."
           }
         }
       }
@@ -1326,6 +1818,12 @@
             "state": "translated",
             "value": "Связь потеряна; повторное подключение…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung verloren; neuer Versuch…"
+          }
         }
       }
     },
@@ -1341,6 +1839,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Попытки подключения закончились. Нажмите «Начать», чтобы повторить."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Wiederverbindungsversuche sind aufgebraucht. Tippe auf „Start“, um es erneut zu versuchen."
           }
         }
       }
@@ -1358,6 +1862,12 @@
             "state": "translated",
             "value": "Подключаю управление с очков…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steuerung über die Brille wird verbunden…"
+          }
         }
       }
     },
@@ -1373,6 +1883,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Управление с очков активно"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steuerung über die Brille aktiv"
           }
         }
       }
@@ -1390,6 +1906,12 @@
             "state": "translated",
             "value": "Не удалось запустить управление с очков."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Steuerung über die Brille konnte nicht gestartet werden."
+          }
         }
       }
     },
@@ -1405,6 +1927,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ввод с очков отклонён; используйте телефон."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingabe über die Brille verweigert; verwende die Telefonsteuerung."
           }
         }
       }
@@ -1422,6 +1950,12 @@
             "state": "translated",
             "value": "Связь с очками потеряна; используйте телефон."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung zur Brilleneingabe geschlossen; verwende die Telefonsteuerung."
+          }
         }
       }
     },
@@ -1437,6 +1971,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Истекло время подключения ввода; используйте телефон."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeitüberschreitung bei der Brilleneingabe; verwende die Telefonsteuerung."
           }
         }
       }
@@ -1454,6 +1994,12 @@
             "state": "translated",
             "value": "Ввод с очков недоступен; используйте телефон."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brilleneingabe nicht verfügbar; verwende die Telefonsteuerung."
+          }
         }
       }
     },
@@ -1469,6 +2015,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ввод с очков не работает; используйте телефон."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brilleneingabe fehlgeschlagen; verwende die Telefonsteuerung."
           }
         }
       }
@@ -1486,6 +2038,12 @@
             "state": "translated",
             "value": "Очки: вверх/вниз — zoom, влево/вправо — режим, Select — заморозить."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brille: Hoch/Runter = Zoom, Links/Rechts = Modus, Auswählen friert ein."
+          }
         }
       }
     },
@@ -1501,6 +2059,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выбираю самый резкий кадр…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schärfsten Frame auswählen…"
           }
         }
       }
@@ -1518,6 +2082,12 @@
             "state": "translated",
             "value": "Лучший кадр отправлен; камера остановлена."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bester Frame gesendet; Kamera gestoppt."
+          }
         }
       }
     },
@@ -1533,6 +2103,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет недавнего кадра для автоматического выбора ROI."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein aktueller Frame für Auto-ROI verfügbar."
           }
         }
       }
@@ -1550,6 +2126,12 @@
             "state": "translated",
             "value": "Лицо или читаемый текст не найдены."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Gesicht und kein lesbarer Text gefunden."
+          }
         }
       }
     },
@@ -1565,6 +2147,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Очистить benchmark"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benchmark löschen"
           }
         }
       }
@@ -1582,6 +2170,12 @@
             "state": "translated",
             "value": "Выберите одно и то же видео и запустите каждый режим отдельно. Результаты хранятся в памяти до экспорта или очистки."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle dasselbe Video aus und starte jeden Modus einmal. Ergebnisse bleiben bis zum Export oder Löschen im Speicher."
+          }
         }
       }
     },
@@ -1597,6 +2191,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Режим обработки"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verarbeitungsmodus"
           }
         }
       }
@@ -1614,6 +2214,12 @@
             "state": "translated",
             "value": "Режим улучшения изображения"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildverbesserungsmodus"
+          }
         }
       }
     },
@@ -1629,6 +2235,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вывод на дисплей"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Displayausgabe"
           }
         }
       }
@@ -1646,6 +2258,12 @@
             "state": "translated",
             "value": "Полный кадр"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzes Bild"
+          }
         }
       }
     },
@@ -1661,6 +2279,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Режим вывода на дисплей"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgabemodus des Displays"
           }
         }
       }
@@ -1678,6 +2302,12 @@
             "state": "translated",
             "value": "Яркость"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helligkeit"
+          }
         }
       }
     },
@@ -1693,6 +2323,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Яркость изображения"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildhelligkeit"
           }
         }
       }
@@ -1710,6 +2346,12 @@
             "state": "translated",
             "value": "Контраст изображения"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildkontrast"
+          }
         }
       }
     },
@@ -1725,6 +2367,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Интервал send()"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "send()-Intervall"
           }
         }
       }
@@ -1742,6 +2390,12 @@
             "state": "translated",
             "value": "Минимальный интервал отправки"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindestintervall für das Senden"
+          }
         }
       }
     },
@@ -1757,6 +2411,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Эмуляция дисплея · 600×600"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display-Simulator · 600×600"
           }
         }
       }
@@ -1774,6 +2434,12 @@
             "state": "translated",
             "value": "Предпросмотр квадратного дисплея 600 на 600"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau des quadratischen Displays mit 600 × 600 Pixeln"
+          }
         }
       }
     },
@@ -1789,6 +2455,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Метрики frame pipeline"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame-Pipeline-Metriken"
           }
         }
       }
@@ -1806,6 +2478,12 @@
             "state": "translated",
             "value": "Вход / обработка / send()"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingang / Verarbeitung / send()"
+          }
         }
       }
     },
@@ -1821,6 +2499,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "decode / enhance / resize"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dekodieren / Verbessern / Skalieren"
           }
         }
       }
@@ -1838,6 +2522,12 @@
             "state": "translated",
             "value": "send() / кадр→завершение"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "send() / Frame→Abschluss"
+          }
         }
       }
     },
@@ -1853,6 +2543,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сброшено / без изменений / thermal / батарея"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verworfen / unverändert / Temperatur / Akku"
           }
         }
       }
@@ -1870,6 +2566,12 @@
             "state": "translated",
             "value": "Режим"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modus"
+          }
         }
       }
     },
@@ -1885,6 +2587,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось подготовить изображение 600×600."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das 600×600-Bild konnte nicht vorbereitet werden."
           }
         }
       }
@@ -1902,6 +2610,12 @@
             "state": "translated",
             "value": "Приёмник изображения не запущен."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Bildempfänger läuft nicht."
+          }
         }
       }
     },
@@ -1917,6 +2631,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Источник кадров уже запущен."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Framequelle läuft bereits."
           }
         }
       }
@@ -1934,6 +2654,12 @@
             "state": "translated",
             "value": "Остановлено"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestoppt"
+          }
         }
       }
     },
@@ -1949,6 +2675,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запуск…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gestartet…"
           }
         }
       }
@@ -1966,6 +2698,12 @@
             "state": "translated",
             "value": "send() завершён; физический показ кадра не подтверждён"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "send() abgeschlossen; die Anzeige auf dem Display ist nicht bestätigt"
+          }
         }
       }
     },
@@ -1981,6 +2719,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ошибка отправки кадра"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame konnte nicht gesendet werden"
           }
         }
       }
@@ -1998,6 +2742,12 @@
             "state": "translated",
             "value": "Ошибка обработки кадра"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frameverarbeitung fehlgeschlagen"
+          }
         }
       }
     },
@@ -2013,6 +2763,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ошибка источника видео"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videoquelle fehlgeschlagen"
           }
         }
       }
@@ -2030,6 +2786,12 @@
             "state": "translated",
             "value": "Источник запущен"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelle gestartet"
+          }
         }
       }
     },
@@ -2045,6 +2807,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Видео завершено"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video beendet"
           }
         }
       }
@@ -2062,6 +2830,12 @@
             "state": "translated",
             "value": "Источник видео уже запущен."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Videoquelle läuft bereits."
+          }
         }
       }
     },
@@ -2077,6 +2851,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "В выбранном файле не найдена видеодорожка."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der ausgewählten Datei wurde keine Videospur gefunden."
           }
         }
       }
@@ -2094,6 +2874,12 @@
             "state": "translated",
             "value": "Не удалось прочитать видеофайл."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Videodatei konnte nicht gelesen werden."
+          }
         }
       }
     },
@@ -2109,6 +2895,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось начать декодирование видео."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Videodekodierung konnte nicht gestartet werden."
           }
         }
       }
@@ -2126,6 +2918,12 @@
             "state": "translated",
             "value": "Видео содержит кадр без изображения."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Video enthält einen Frame ohne Bild."
+          }
         }
       }
     },
@@ -2141,6 +2939,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Подключите приложение к Meta AI"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App in Meta AI verbinden"
           }
         }
       }
@@ -2158,6 +2962,12 @@
             "state": "translated",
             "value": "Не удалось настроить DAT"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT konnte nicht konfiguriert werden"
+          }
         }
       }
     },
@@ -2173,6 +2983,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Завершите подключение в Meta AI"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung in Meta AI abschließen"
           }
         }
       }
@@ -2190,6 +3006,12 @@
             "state": "translated",
             "value": "Возврат из Meta AI обработан"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von Meta AI zurückgekehrt"
+          }
         }
       }
     },
@@ -2205,6 +3027,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сначала остановите текущий видеосимулятор."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beende zuerst den aktuellen Videosimulator."
           }
         }
       }
@@ -2222,6 +3050,12 @@
             "state": "translated",
             "value": "Подключение к очкам…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung zur Brille wird hergestellt…"
+          }
         }
       }
     },
@@ -2237,6 +3071,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось начать сессию"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sitzung konnte nicht gestartet werden"
           }
         }
       }
@@ -2254,6 +3094,12 @@
             "state": "translated",
             "value": "Остановка сессии…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung wird beendet…"
+          }
         }
       }
     },
@@ -2269,6 +3115,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сначала остановите DAT-сессию."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beende zuerst die DAT-Sitzung."
           }
         }
       }
@@ -2286,6 +3138,12 @@
             "state": "translated",
             "value": "Видео не выбрано."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Video ausgewählt."
+          }
         }
       }
     },
@@ -2301,6 +3159,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Неизвестное состояние сессии"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Sitzungsstatus"
           }
         }
       }
@@ -2318,6 +3182,12 @@
             "state": "translated",
             "value": "Подтвердите доступ к камере в Meta AI"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamerazugriff in Meta AI bestätigen"
+          }
         }
       }
     },
@@ -2333,6 +3203,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Доступ к камере очков не предоставлен"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Zugriff auf die Brillenkamera wurde nicht gewährt"
           }
         }
       }
@@ -2350,6 +3226,12 @@
             "state": "translated",
             "value": "DAT SDK не настроен."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das DAT SDK ist nicht konfiguriert."
+          }
         }
       }
     },
@@ -2365,6 +3247,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "DAT не создал поток камеры."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT hat keinen Kamerastream erstellt."
           }
         }
       }
@@ -2382,6 +3270,12 @@
             "state": "translated",
             "value": "Ожидание запуска камеры и дисплея…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte darauf, dass Kamera und Display starten…"
+          }
         }
       }
     },
@@ -2397,6 +3291,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось запустить камеру или дисплей"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera oder Display konnte nicht gestartet werden"
           }
         }
       }
@@ -2414,6 +3314,12 @@
             "state": "translated",
             "value": "Не удалось начать обработку кадров"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Frameverarbeitung konnte nicht gestartet werden"
+          }
         }
       }
     },
@@ -2429,6 +3335,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Получение кадров с очков…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frames von der Brille werden empfangen…"
           }
         }
       }
@@ -2446,6 +3358,12 @@
             "state": "translated",
             "value": "Поток камеры остановлен"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamerastream gestoppt"
+          }
         }
       }
     },
@@ -2461,6 +3379,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поток камеры DAT остановлен."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT-Kamerastream gestoppt."
           }
         }
       }
@@ -2478,6 +3402,12 @@
             "state": "translated",
             "value": "Дисплей подключён; запускаю pipeline…"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display verbunden; Pipeline wird gestartet…"
+          }
         }
       }
     },
@@ -2493,6 +3423,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дисплей остановлен"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display gestoppt"
           }
         }
       }
@@ -2510,6 +3446,12 @@
             "state": "translated",
             "value": "Дисплей очков остановлен."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brillendisplay gestoppt."
+          }
         }
       }
     },
@@ -2525,6 +3467,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Неизвестное состояние дисплея"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbekannter Displaystatus"
           }
         }
       }
@@ -2542,6 +3490,12 @@
             "state": "translated",
             "value": "Сессия остановлена"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitzung gestoppt"
+          }
         }
       }
     },
@@ -2557,6 +3511,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Увеличение"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom"
           }
         }
       }
@@ -2574,6 +3534,12 @@
             "state": "translated",
             "value": "Core ML-модель не подключена; используется режим Balanced."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Core-ML-Modell enthalten; der Modus „Ausgewogen“ ist aktiv."
+          }
         }
       }
     },
@@ -2589,6 +3555,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "В комплекте нет модели GlassesZoomSR."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das GlassesZoomSR-Modell ist nicht enthalten."
           }
         }
       }
@@ -2606,6 +3578,12 @@
             "state": "translated",
             "value": "Модель должна иметь один image input и один увеличенный image output."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell muss einen Bildeingang und eine vergrößerte Bildausgabe haben."
+          }
         }
       }
     },
@@ -2621,6 +3599,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ROI превышает лимит тайлов Core ML."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ROI überschreitet das Core-ML-Kachellimit."
           }
         }
       }
@@ -2638,6 +3622,12 @@
             "state": "translated",
             "value": "DAT VideoFrame не содержит CVPixelBuffer."
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der DAT VideoFrame enthält keinen CVPixelBuffer."
+          }
         }
       }
     },
@@ -2654,6 +3644,12 @@
             "state": "translated",
             "value": "send() завершён"
           }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "send() abgeschlossen"
+          }
         }
       }
     },
@@ -2669,6 +3665,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "мс"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ms"
+          }
+        }
+      }
+    },
+    "DAT error: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT error: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ошибка DAT: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DAT-Fehler: %@"
           }
         }
       }

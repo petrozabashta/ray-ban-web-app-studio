@@ -17,11 +17,19 @@ if (catalog.sourceLanguage !== 'ru' || !catalog.strings) {
 }
 
 for (const [key, entry] of Object.entries(catalog.strings)) {
-  for (const locale of ['en', 'ru']) {
+  for (const locale of ['en', 'ru', 'de']) {
     const value = entry.localizations?.[locale]?.stringUnit?.value;
     if (typeof value !== 'string' || value.trim() === '') {
       throw new Error(`Missing ${locale} translation for "${key}".`);
     }
+  }
+}
+
+const datErrorFormat = catalog.strings['DAT error: %@'];
+for (const locale of ['en', 'ru', 'de']) {
+  const value = datErrorFormat?.localizations?.[locale]?.stringUnit?.value;
+  if (typeof value !== 'string' || !value.includes('%@')) {
+    throw new Error(`DAT error format is missing the %@ placeholder for ${locale}.`);
   }
 }
 
@@ -39,4 +47,4 @@ if (missing.length > 0) {
   throw new Error(`Missing String Catalog keys:\n${missing.map((value) => `- ${value}`).join('\n')}`);
 }
 
-console.log(`Validated ${Object.keys(catalog.strings).length} EN/RU entries and ${sourceStrings.size} Swift string keys.`);
+console.log(`Validated ${Object.keys(catalog.strings).length} EN/RU/DE entries and ${sourceStrings.size} Swift string keys.`);

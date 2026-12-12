@@ -31,7 +31,7 @@ Native iOS proof of concept for Meta Wearables Device Access Toolkit (DAT), with
 
 The DAT PoC requests a `720×1280` raw stream at 15 FPS. Its display updates are serialized, and newer source frames replace the single pending frame. The simulator also uses a one-frame newest buffer and a serialized, paced sink. Metrics report send-call completion; they do not claim that a frame was physically shown.
 
-The interface supports English and Russian using the iOS app language.
+The interface supports English, German, and Russian using the iOS app language.
 
 ## Privacy and limitations
 

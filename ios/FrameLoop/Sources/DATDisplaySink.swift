@@ -1,3 +1,4 @@
+import Foundation
 import MWDATDisplay
 
 @MainActor
@@ -30,19 +31,39 @@ final class DATDisplaySink: GlassesDisplaySink {
             MWDATDisplay.Image(image: frame.image, sizePreset: .fill, cornerRadius: .none)
             MWDATDisplay.Text(label, style: .heading)
         }
-        try await display.send(view)
+        do {
+            try await display.send(view)
+        } catch {
+            throw DATDisplaySendError(message: localizedDATErrorMessage(error))
+        }
         nextDebugLabel += 1
         onSendCompleted(frame, label)
         #else
         let view = MWDATDisplay.FlexBox(direction: .column, spacing: 8) {
             MWDATDisplay.Image(image: frame.image, sizePreset: .fill, cornerRadius: .none)
         }
-        try await display.send(view)
+        do {
+            try await display.send(view)
+        } catch {
+            throw DATDisplaySendError(message: localizedDATErrorMessage(error))
+        }
         onSendCompleted(frame, nil)
         #endif
     }
 
     func stop() async {
         isRunning = false
+    }
+}
+
+func localizedDATErrorMessage(_ error: Error) -> String {
+    String(format: String(localized: "DAT error: %@"), error.localizedDescription)
+}
+
+private struct DATDisplaySendError: LocalizedError {
+    let message: String
+
+    var errorDescription: String? {
+        message
     }
 }

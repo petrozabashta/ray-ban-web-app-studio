@@ -183,7 +183,7 @@
 			compatibilityVersion = "Xcode 16.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = (en, ru, Base);
+			knownRegions = (en, ru, de, Base);
 			mainGroup = A10000000000000000000041;
 			packageReferences = (
 				A10000000000000000000034 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,
