@@ -345,7 +345,12 @@ struct ContentView: View {
             Text(title)
                 .frame(minWidth: 92, alignment: .leading)
             Slider(
-                value: Binding(get: { value }, set: setValue),
+                value: Binding(
+                    get: { value },
+                    set: { newValue in
+                        Task { @MainActor in setValue(newValue) }
+                    }
+                ),
                 in: range,
                 step: step ?? 0.01
             )
