@@ -1,10 +1,40 @@
 import CoreVideo
+import Foundation
 import FrameLoopCore
 import MWDATInputs
 import XCTest
 @testable import FrameLoop
 
 final class FrameLoopTests: XCTestCase {
+    @MainActor
+    func testDiagnosticExportIsBoundedAndOmitsVideoNamesAndFrames() throws {
+        let metrics = FrameMetricsModel()
+        metrics.beginBenchmarkRun(videoName: "do-not-export.mov")
+        for sample in 0..<205 {
+            metrics.recordDiagnosticSample(
+                at: Date(timeIntervalSince1970: TimeInterval(sample))
+            )
+        }
+
+        let json = try metrics.makeDiagnosticExport(
+            datSDKVersion: "1.1.1",
+            registrationCallbackReceived: false,
+            connectionState: "Disconnected",
+            cameraPermission: "Not checked",
+            exportedAt: Date(timeIntervalSince1970: 1_000)
+        )
+        let report = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+        )
+        let samples = try XCTUnwrap(report["samples"] as? [[String: Any]])
+
+        XCTAssertEqual(samples.count, 200)
+        XCTAssertFalse(json.contains("do-not-export.mov"))
+        XCTAssertFalse(json.contains("pixelBuffer"))
+        XCTAssertFalse(json.contains("imageData"))
+        XCTAssertEqual(report["datSDKVersion"] as? String, "1.1.1")
+    }
+
     func testGlassesInputActionsMapNavigationAndSelect() {
         XCTAssertEqual(
             GlassesInputAction.action(

@@ -3,6 +3,7 @@ import CoreFoundation
 import CoreML
 import CoreText
 import CoreVideo
+import Foundation
 import FrameLoopCore
 import ImageIO
 import Metal
@@ -1324,6 +1325,9 @@ final class FrameMetricsModel {
         var inputFPSSamples = 0
     }
 
+    private var diagnosticSamples: [DiagnosticMetricsSample] = []
+    var diagnosticSampleCount: Int { diagnosticSamples.count }
+    private let maximumDiagnosticSamples = 200
     private(set) var status = String(localized: "Остановлено")
     private(set) var isRunning = false
     private(set) var receivedFrameCount: UInt64 = 0
@@ -1534,6 +1538,11 @@ final class FrameMetricsModel {
         return total / Double(count)
     }
 
+    private func finite(_ value: Double?) -> Double? {
+        guard let value, value.isFinite else { return nil }
+        return value
+    }
+
     private func formatAverage(_ total: Double, count: Int) -> String {
         guard let value = average(total, count: count), value.isFinite else { return "—" }
         return String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), value)
@@ -1584,6 +1593,55 @@ final class FrameMetricsModel {
         self.batteryPercent = batteryPercent
     }
 
+    func recordDiagnosticSample(at timestamp: Date = Date()) {
+        diagnosticSamples.append(
+            DiagnosticMetricsSample(
+                timestamp: timestamp,
+                inputFPS: finite(inputFPS),
+                processingFPS: finite(processingFPS),
+                completedSendFPS: finite(completedSendFPS),
+                decodeMilliseconds: finite(decodeMilliseconds),
+                enhanceMilliseconds: finite(enhanceMilliseconds),
+                adaptMilliseconds: finite(adaptMilliseconds),
+                sendMilliseconds: finite(sendMilliseconds),
+                endToEndMilliseconds: finite(endToEndMilliseconds),
+                receivedFrames: receivedFrameCount,
+                droppedFrames: droppedFrames,
+                unchangedFramesSkipped: unchangedFramesSkipped,
+                effectiveMode: String(describing: effectiveMode),
+                thermalState: thermalState,
+                batteryPercent: batteryPercent
+            )
+        )
+        if diagnosticSamples.count > maximumDiagnosticSamples {
+            diagnosticSamples.removeFirst(
+                diagnosticSamples.count - maximumDiagnosticSamples
+            )
+        }
+    }
+
+    func makeDiagnosticExport(
+        datSDKVersion: String,
+        registrationCallbackReceived: Bool,
+        connectionState: String,
+        cameraPermission: String,
+        exportedAt: Date = Date()
+    ) throws -> String {
+        let report = DiagnosticMetricsReport(
+            exportedAt: exportedAt,
+            datSDKVersion: datSDKVersion,
+            registrationCallbackReceived: registrationCallbackReceived,
+            connectionState: connectionState,
+            cameraPermission: cameraPermission,
+            samples: diagnosticSamples
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data = try encoder.encode(report)
+        return String(decoding: data, as: UTF8.self)
+    }
+
     func updateEffectiveMode(
         _ mode: EnhancementMode,
         throttled: Bool,
@@ -1593,6 +1651,34 @@ final class FrameMetricsModel {
         isModeThrottled = throttled
         qualityFallbackActive = qualityFallback
     }
+}
+
+private struct DiagnosticMetricsReport: Encodable {
+    let schemaVersion = 1
+    let exportedAt: Date
+    let datSDKVersion: String
+    let registrationCallbackReceived: Bool
+    let connectionState: String
+    let cameraPermission: String
+    let samples: [DiagnosticMetricsSample]
+}
+
+private struct DiagnosticMetricsSample: Encodable {
+    let timestamp: Date
+    let inputFPS: Double?
+    let processingFPS: Double?
+    let completedSendFPS: Double?
+    let decodeMilliseconds: Double?
+    let enhanceMilliseconds: Double?
+    let adaptMilliseconds: Double?
+    let sendMilliseconds: Double?
+    let endToEndMilliseconds: Double?
+    let receivedFrames: UInt64
+    let droppedFrames: UInt64
+    let unchangedFramesSkipped: UInt64
+    let effectiveMode: String
+    let thermalState: String
+    let batteryPercent: Int?
 }
 
 actor DisplayFrameSender {

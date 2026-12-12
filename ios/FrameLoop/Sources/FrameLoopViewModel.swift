@@ -38,6 +38,12 @@ enum GlassesInputAction: Equatable {
 @MainActor
 final class FrameLoopViewModel {
     private(set) var status = String(localized: "Подключите приложение к Meta AI")
+    private(set) var registrationStatus = String(
+        localized: "Registration not confirmed in this app session"
+    )
+    private(set) var cameraPermissionStatus = String(localized: "Not checked")
+    private(set) var diagnosticPermissionError: String?
+    private(set) var diagnosticExportText: String?
     private(set) var currentImage: UIImage?
     private(set) var lastSentLabel: String?
     private(set) var isStarting = false
@@ -61,6 +67,7 @@ final class FrameLoopViewModel {
     private var reconnectAttempts = 0
     private var shouldReconnectDAT = false
     private var isInBackground = false
+    private var registrationCallbackReceived = false
     private var datSessionGeneration: UUID?
     private var camera: MWDATCamera.Camera?
     private var display: MWDATDisplay.Display?
@@ -114,6 +121,7 @@ final class FrameLoopViewModel {
 
         do {
             try await wearables.startRegistration()
+            registrationStatus = String(localized: "Waiting for Meta AI callback")
             status = String(localized: "Завершите подключение в Meta AI")
         } catch {
             presentError(error.localizedDescription)
@@ -125,6 +133,10 @@ final class FrameLoopViewModel {
 
         do {
             if try await wearables.handleUrl(url) {
+                registrationCallbackReceived = true
+                registrationStatus = String(
+                    localized: "Meta AI callback received this session"
+                )
                 status = String(localized: "Возврат из Meta AI обработан")
             }
         } catch {
@@ -484,7 +496,53 @@ final class FrameLoopViewModel {
         }
         frameMetrics.updateDeviceState(thermalState: thermal, batteryPercent: battery)
         updateAdaptiveSettings()
+        frameMetrics.recordDiagnosticSample()
     }
+
+    func refreshDiagnostics() async {
+        guard let wearables else {
+            cameraPermissionStatus = String(localized: "Permission status unavailable")
+            return
+        }
+
+        do {
+            let permission = try await wearables.checkPermissionStatus(.camera)
+            diagnosticPermissionError = nil
+            cameraPermissionStatus = permission == .granted
+                ? String(localized: "Camera permission granted")
+                : String(localized: "Camera permission not granted")
+        } catch {
+            cameraPermissionStatus = String(localized: "Permission status unavailable")
+            diagnosticPermissionError = error.localizedDescription
+        }
+    }
+
+    func prepareDiagnosticExport() {
+        do {
+            diagnosticExportText = try frameMetrics.makeDiagnosticExport(
+                datSDKVersion: datSDKVersion,
+                registrationCallbackReceived: registrationCallbackReceived,
+                connectionState: diagnosticConnectionStatus,
+                cameraPermission: cameraPermissionStatus
+            )
+        } catch {
+            presentError(error.localizedDescription)
+        }
+    }
+
+    var diagnosticConnectionStatus: String {
+        if reconnectTask != nil {
+            return String(localized: "Reconnecting")
+        }
+        guard deviceSession != nil else {
+            return String(localized: "Disconnected")
+        }
+        return isStarting
+            ? String(localized: "Connecting")
+            : String(localized: "Session active")
+    }
+
+    var datSDKVersion: String { "1.1.1" }
 
     var hasActiveSession: Bool { deviceSession != nil || reconnectTask != nil }
 

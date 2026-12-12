@@ -17,6 +17,10 @@ struct ContentView: View {
                         .accessibilityAddTraits(.updatesFrequently)
 
                     datControls
+                    NavigationLink("Device status") {
+                        diagnosticsScreen
+                    }
+                    .buttonStyle(.bordered)
                     videoSimulator
                 }
                 .padding()
@@ -179,6 +183,64 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
         .padding()
         .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var diagnosticsScreen: some View {
+        Form {
+            Section("Status") {
+                LabeledContent("DAT SDK", value: viewModel.datSDKVersion)
+                LabeledContent("Registration", value: viewModel.registrationStatus)
+                LabeledContent(
+                    "Connection",
+                    value: viewModel.diagnosticConnectionStatus
+                )
+                LabeledContent(
+                    "Camera permission",
+                    value: viewModel.cameraPermissionStatus
+                )
+                if let error = viewModel.diagnosticPermissionError {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .textSelection(.enabled)
+                }
+                LabeledContent(
+                    "Thermal state",
+                    value: viewModel.frameMetrics.thermalState
+                )
+                LabeledContent(
+                    "Battery",
+                    value: viewModel.frameMetrics.batteryPercent.map { "\($0)%" }
+                        ?? String(localized: "Unknown")
+                )
+                Button("Refresh status") {
+                    Task { await viewModel.refreshDiagnostics() }
+                }
+            }
+
+            Section("Metric export") {
+                Text(
+                    "Export contains status and numeric metrics only. It excludes images, video, filenames, and personal identifiers."
+                )
+                .font(.footnote)
+                LabeledContent(
+                    "Samples in memory",
+                    value: String(viewModel.frameMetrics.diagnosticSampleCount)
+                )
+                Button("Prepare metrics export") {
+                    viewModel.prepareDiagnosticExport()
+                }
+                if let export = viewModel.diagnosticExportText {
+                    ShareLink(item: export) {
+                        Label("Share metrics JSON", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+        }
+        .navigationTitle("Device status")
+        .task {
+            await viewModel.refreshDiagnostics()
+        }
     }
 
     private var benchmarkControls: some View {
