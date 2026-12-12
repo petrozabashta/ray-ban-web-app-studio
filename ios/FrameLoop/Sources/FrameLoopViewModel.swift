@@ -1,3 +1,4 @@
+import CoreVideo
 import MWDATCamera
 import MWDATCore
 import MWDATDisplay
@@ -5,6 +6,41 @@ import MWDATInputs
 import Observation
 import FrameLoopCore
 import UIKit
+
+enum DATStreamResolution: String, CaseIterable, Hashable, Identifiable {
+    case high
+    case medium
+    case low
+
+    var id: String { rawValue }
+
+    var sdkValue: StreamingResolution {
+        switch self {
+        case .high: .high
+        case .medium: .medium
+        case .low: .low
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .high: String(localized: "High (720 × 1280)")
+        case .medium: String(localized: "Medium (504 × 896)")
+        case .low: String(localized: "Low (360 × 640)")
+        }
+    }
+}
+
+enum DATStreamFrameRate: Int, CaseIterable, Hashable, Identifiable {
+    case fps2 = 2
+    case fps7 = 7
+    case fps15 = 15
+    case fps24 = 24
+    case fps30 = 30
+
+    var id: Int { rawValue }
+    var title: String { "\(rawValue) FPS" }
+}
 
 enum GlassesInputAction: Equatable {
     case zoomIn
@@ -43,6 +79,8 @@ final class FrameLoopViewModel {
     )
     private(set) var cameraPermissionStatus = String(localized: "Not checked")
     private(set) var diagnosticPermissionError: String?
+    private(set) var diagnosticStreamError: String?
+    private(set) var cameraStreamStatus = String(localized: "Stream stopped")
     private(set) var diagnosticExportText: String?
     private(set) var currentImage: UIImage?
     private(set) var lastSentLabel: String?
@@ -101,6 +139,8 @@ final class FrameLoopViewModel {
     private(set) var monochrome = false
     private(set) var skipUnchangedFrames = true
     private(set) var sendIntervalMilliseconds = 100.0
+    private(set) var datStreamResolution = DATStreamResolution.medium
+    private(set) var datStreamFrameRate = DATStreamFrameRate.fps15
 
     init() {
         do {
@@ -188,6 +228,8 @@ final class FrameLoopViewModel {
         displayIsReady = false
         hasObservedStreamingState = false
         hasEstablishedDATStream = false
+        cameraStreamStatus = String(localized: "Stream stopped")
+        diagnosticStreamError = nil
 
         do {
             let selector = AutoDeviceSelector(
@@ -207,7 +249,10 @@ final class FrameLoopViewModel {
             session.errorPublisher.listen { [weak self] error in
                 Task { @MainActor [weak self] in
                     guard let self, self.deviceSession === session else { return }
-                    self.presentError(localizedDATErrorMessage(error))
+                    let message = localizedDATErrorMessage(error)
+                    self.diagnosticStreamError = message
+                    self.cameraStreamStatus = String(localized: "Stream error")
+                    self.presentError(message)
                 }
             }.store(in: sessionTokenBag)
             try session.start()
@@ -220,7 +265,10 @@ final class FrameLoopViewModel {
             sessionTokenBag.clear()
             shouldReconnectDAT = false
             status = String(localized: "Не удалось начать сессию")
-            presentError(localizedDATErrorMessage(error))
+            let message = localizedDATErrorMessage(error)
+            diagnosticStreamError = message
+            cameraStreamStatus = String(localized: "Stream error")
+            presentError(message)
         }
     }
 
@@ -505,6 +553,16 @@ final class FrameLoopViewModel {
             return
         }
 
+        func setDATStreamResolution(_ resolution: DATStreamResolution) {
+            guard !hasActiveSession else { return }
+            datStreamResolution = resolution
+        }
+
+        func setDATStreamFrameRate(_ frameRate: DATStreamFrameRate) {
+            guard !hasActiveSession else { return }
+            datStreamFrameRate = frameRate
+        }
+
         do {
             let permission = try await wearables.checkPermissionStatus(.camera)
             diagnosticPermissionError = nil
@@ -540,6 +598,34 @@ final class FrameLoopViewModel {
         return isStarting
             ? String(localized: "Connecting")
             : String(localized: "Session active")
+    }
+
+    var diagnosticTransportStatus: String {
+        String(
+            localized: "Camera: Bluetooth Classic configured; display and control: Bluetooth LE. DAT does not expose the active transport."
+        )
+    }
+
+    var diagnosticIncomingResolution: String {
+        guard hasActiveSession else {
+            return String(localized: "Not available")
+        }
+        guard let frame = frameMetrics.latestCapturedFrame else {
+            return String(localized: "Not available")
+        }
+        let width = CVPixelBufferGetWidth(frame.pixelBuffer)
+        let height = CVPixelBufferGetHeight(frame.pixelBuffer)
+        return "\(width) × \(height)"
+    }
+
+    var diagnosticIncomingFPS: String {
+        guard hasActiveSession else {
+            return String(localized: "Not available")
+        }
+        guard let inputFPS = frameMetrics.inputFPS else {
+            return String(localized: "Not available")
+        }
+        return "\(inputFPS.formatted(.number.precision(.fractionLength(1)))) FPS"
     }
 
     var datSDKVersion: String { "1.1.1" }
@@ -678,17 +764,22 @@ final class FrameLoopViewModel {
 
             let configuration = StreamConfiguration(
                 videoCodec: .raw,
-                resolution: .high,
-                frameRate: 15
+                resolution: datStreamResolution.sdkValue,
+                frameRate: UInt(datStreamFrameRate.rawValue)
             )
             guard let camera = try session.addCamera(config: configuration) else {
                 shouldReconnectDAT = false
                 isStarting = false
-                presentError(String(localized: "DAT не создал поток камеры."))
+                let message = String(localized: "DAT не создал поток камеры.")
+                diagnosticStreamError = message
+                cameraStreamStatus = String(localized: "Stream error")
+                presentError(message)
                 session.stop()
                 return
             }
             self.camera = camera
+            cameraStreamStatus = String(localized: "Waiting for camera stream")
+            diagnosticStreamError = nil
             let streamToken = camera.stream.statePublisher.listen { [weak self] state in
                 Task { @MainActor [weak self] in
                     self?.handleStreamState(state, session: session)
@@ -699,7 +790,10 @@ final class FrameLoopViewModel {
             let streamError = camera.stream.errorPublisher.listen { [weak self] error in
                 Task { @MainActor [weak self] in
                     guard let self, self.deviceSession === session else { return }
-                    self.presentError(localizedDATErrorMessage(error))
+                    let message = localizedDATErrorMessage(error)
+                    self.diagnosticStreamError = message
+                    self.cameraStreamStatus = String(localized: "Stream error")
+                    self.presentError(message)
                 }
             }
             streamErrorToken = streamError
@@ -726,7 +820,10 @@ final class FrameLoopViewModel {
             shouldReconnectDAT = false
             isStarting = false
             status = String(localized: "Не удалось запустить камеру или дисплей")
-            presentError(localizedDATErrorMessage(error))
+            let message = localizedDATErrorMessage(error)
+            diagnosticStreamError = message
+            cameraStreamStatus = String(localized: "Stream error")
+            presentError(message)
             session.stop()
         }
     }
@@ -924,19 +1021,34 @@ final class FrameLoopViewModel {
 
     private func handleStreamState(_ state: StreamState, session: DeviceSession) {
         guard deviceSession === session, !isStopping else { return }
-        if state == .streaming {
+        switch state {
+        case .streaming:
             hasObservedStreamingState = true
             hasEstablishedDATStream = true
             reconnectAttempts = 0
             isStarting = false
+            cameraStreamStatus = String(localized: "Streaming")
             status = String(localized: "Получение кадров с очков…")
-        } else if state == .stopped, hasObservedStreamingState {
-            status = String(localized: "Поток камеры остановлен")
-            isStarting = false
-            hasObservedStreamingState = false
-            presentError(String(localized: "Поток камеры DAT остановлен."))
-            stopDATPipeline()
-            session.stop()
+        case .waitingForDevice:
+            cameraStreamStatus = String(localized: "Waiting for device")
+        case .starting:
+            cameraStreamStatus = String(localized: "Starting")
+        case .paused:
+            cameraStreamStatus = String(localized: "Paused")
+        case .stopping:
+            cameraStreamStatus = String(localized: "Stopping")
+        case .stopped:
+            cameraStreamStatus = String(localized: "Stream stopped")
+            if hasObservedStreamingState {
+                status = String(localized: "Поток камеры остановлен")
+                isStarting = false
+                hasObservedStreamingState = false
+                presentError(String(localized: "Поток камеры DAT остановлен."))
+                stopDATPipeline()
+                session.stop()
+            }
+        @unknown default:
+            cameraStreamStatus = String(localized: "Unknown stream state")
         }
     }
 
@@ -953,7 +1065,9 @@ final class FrameLoopViewModel {
             if !isStopping {
                 isStarting = false
                 if datPipeline != nil {
-                    presentError(String(localized: "Дисплей очков остановлен."))
+                    let message = String(localized: "Дисплей очков остановлен.")
+                    diagnosticStreamError = message
+                    presentError(message)
                     stopDATPipeline()
                 }
                 session.stop()
@@ -995,6 +1109,7 @@ final class FrameLoopViewModel {
         display = nil
         currentImage = nil
         displayIsReady = false
+        cameraStreamStatus = String(localized: "Stream stopped")
         capabilitiesAreStarting = false
         isPipelineStarting = false
         hasObservedStreamingState = false

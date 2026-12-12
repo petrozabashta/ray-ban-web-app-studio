@@ -119,6 +119,35 @@ struct ContentView: View {
             Text("Glasses controls: Up/Down zoom, Left/Right mode, Select freezes.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Picker(
+                "Camera resolution",
+                selection: Binding(
+                    get: { viewModel.datStreamResolution },
+                    set: { viewModel.setDATStreamResolution($0) }
+                )
+            ) {
+                ForEach(DATStreamResolution.allCases) { resolution in
+                    Text(resolution.title).tag(resolution)
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(viewModel.hasActiveSession)
+            Picker(
+                "Requested camera FPS",
+                selection: Binding(
+                    get: { viewModel.datStreamFrameRate },
+                    set: { viewModel.setDATStreamFrameRate($0) }
+                )
+            ) {
+                ForEach(DATStreamFrameRate.allCases) { rate in
+                    Text(rate.title).tag(rate)
+                }
+            }
+            .pickerStyle(.menu)
+            .disabled(viewModel.hasActiveSession)
+            Text("Requested settings may be adapted by DAT to available Bluetooth Classic bandwidth.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
 
             if viewModel.hasActiveSession {
                 Button("Остановить DAT-тест", role: .destructive) {
@@ -218,10 +247,32 @@ struct ContentView: View {
                     "Connection",
                     value: viewModel.diagnosticConnectionStatus
                 )
+                LabeledContent("Transport", value: viewModel.diagnosticTransportStatus)
+                LabeledContent("Camera stream", value: viewModel.cameraStreamStatus)
+                LabeledContent(
+                    "Incoming resolution",
+                    value: viewModel.diagnosticIncomingResolution
+                )
+                LabeledContent(
+                    "Measured input FPS",
+                    value: viewModel.diagnosticIncomingFPS
+                )
                 LabeledContent(
                     "Camera permission",
                     value: viewModel.cameraPermissionStatus
                 )
+                if let error = viewModel.diagnosticStreamError {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .textSelection(.enabled)
+                }
+                if let error = viewModel.frameMetrics.lastError {
+                    Text(error)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .textSelection(.enabled)
+                }
                 if let error = viewModel.diagnosticPermissionError {
                     Text(error)
                         .font(.footnote)

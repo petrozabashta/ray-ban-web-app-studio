@@ -1,4 +1,6 @@
 import Foundation
+import MWDATCamera
+import MWDATCore
 import MWDATDisplay
 
 @MainActor
@@ -57,7 +59,37 @@ final class DATDisplaySink: GlassesDisplaySink {
 }
 
 func localizedDATErrorMessage(_ error: Error) -> String {
-    String(format: String(localized: "DAT error: %@"), error.localizedDescription)
+    let deviceUnavailableMessage = String(
+        localized: "DAT cannot reach the glasses. Check Developer Mode, DAT availability for the glasses, and Bluetooth."
+    )
+    if error.localizedDescription.localizedCaseInsensitiveContains("device unavailable") {
+        return deviceUnavailableMessage
+    }
+    if let streamError = error as? MWDATCamera.StreamError {
+        switch streamError {
+        case .deviceNotConnected(_), .deviceNotFound(_):
+            return deviceUnavailableMessage
+        default:
+            break
+        }
+    }
+    if let sessionError = error as? MWDATCore.DeviceSessionError {
+        switch sessionError {
+        case .noEligibleDevice, .deviceDisconnected:
+            return deviceUnavailableMessage
+        default:
+            break
+        }
+    }
+    if let permissionError = error as? MWDATCore.PermissionError {
+        switch permissionError {
+        case .noDevice, .noDeviceWithConnection:
+            return deviceUnavailableMessage
+        default:
+            break
+        }
+    }
+    return String(format: String(localized: "DAT error: %@"), error.localizedDescription)
 }
 
 private struct DATDisplaySendError: LocalizedError {

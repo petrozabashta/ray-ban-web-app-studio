@@ -33,7 +33,6 @@
 		A10000000000000000000012 /* FrameLoopViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrameLoopViewModel.swift; sourceTree = "<group>"; };
 		A10000000000000000000013 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A10000000000000000000015 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A10000000000000000000016 /* FrameLoop.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FrameLoop.entitlements; sourceTree = "<group>"; };
 		A10000000000000000000017 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		A10000000000000000000018 /* FramePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FramePipeline.swift; sourceTree = "<group>"; };
 		A10000000000000000000019 /* VideoFileSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoFileSource.swift; sourceTree = "<group>"; };
@@ -79,7 +78,6 @@
 			children = (
 				A10000000000000000000042 /* Sources */,
 				A10000000000000000000015 /* Info.plist */,
-				A10000000000000000000016 /* FrameLoop.entitlements */,
 				A10000000000000000000068 /* App.xcconfig */,
 				A10000000000000000000017 /* README.md */,
 				A1000000000000000000001D /* Localizable.xcstrings */,
@@ -272,7 +270,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A10000000000000000000068 /* App.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = FrameLoop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -293,7 +290,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A10000000000000000000068 /* App.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = FrameLoop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;

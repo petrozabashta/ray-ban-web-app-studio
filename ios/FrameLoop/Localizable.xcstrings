@@ -3828,6 +3828,160 @@
           }
         }
       }
+    },
+    "Camera resolution": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Camera resolution" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Разрешение камеры" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Kameraauflösung" } }
+      }
+    },
+    "Requested camera FPS": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Requested camera FPS" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Запрашиваемая частота кадров" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Angeforderte Kamera-FPS" } }
+      }
+    },
+    "High (720 × 1280)": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "High (720 × 1280)" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Высокое (720 × 1280)" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Hoch (720 × 1280)" } }
+      }
+    },
+    "Medium (504 × 896)": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Medium (504 × 896)" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Среднее (504 × 896)" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Mittel (504 × 896)" } }
+      }
+    },
+    "Low (360 × 640)": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Low (360 × 640)" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Низкое (360 × 640)" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Niedrig (360 × 640)" } }
+      }
+    },
+    "Requested settings may be adapted by DAT to available Bluetooth Classic bandwidth.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Requested settings may be adapted by DAT to available Bluetooth Classic bandwidth." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "DAT может изменить запрошенные параметры с учётом пропускной способности Bluetooth Classic." } },
+        "de": { "stringUnit": { "state": "translated", "value": "DAT kann die angeforderten Einstellungen an die verfügbare Bluetooth-Classic-Bandbreite anpassen." } }
+      }
+    },
+    "Transport": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Transport" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Транспорт" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Transport" } }
+      }
+    },
+    "Camera stream": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Camera stream" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поток камеры" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Kamerastream" } }
+      }
+    },
+    "Incoming resolution": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Incoming resolution" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Разрешение входящего кадра" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Auflösung des eingehenden Bildes" } }
+      }
+    },
+    "Measured input FPS": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Measured input FPS" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Измеренная частота входящих кадров" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Gemessene Eingangs-FPS" } }
+      }
+    },
+    "Camera: Bluetooth Classic configured; display and control: Bluetooth LE. DAT does not expose the active transport.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Camera: Bluetooth Classic configured; display and control: Bluetooth LE. DAT does not expose the active transport." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Камера: настроен Bluetooth Classic; дисплей и управление: Bluetooth LE. DAT не сообщает активный транспорт." } },
+        "de": { "stringUnit": { "state": "translated", "value": "Kamera: Bluetooth Classic konfiguriert; Display und Steuerung: Bluetooth LE. DAT meldet den aktiven Transport nicht." } }
+      }
+    },
+    "Stream stopped": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Stream stopped" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Поток остановлен" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Stream gestoppt" } }
+      }
+    },
+    "Waiting for camera stream": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for camera stream" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ожидание потока камеры" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Warte auf Kamerastream" } }
+      }
+    },
+    "Stream error": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Stream error" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ошибка потока" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Streamfehler" } }
+      }
+    },
+    "Streaming": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Streaming" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Передача кадров" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Streaming" } }
+      }
+    },
+    "Waiting for device": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Waiting for device" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Ожидание устройства" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Warte auf Gerät" } }
+      }
+    },
+    "Starting": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Starting" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Запуск" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Wird gestartet" } }
+      }
+    },
+    "Paused": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Paused" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Приостановлен" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Pausiert" } }
+      }
+    },
+    "Stopping": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Stopping" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Остановка" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Wird gestoppt" } }
+      }
+    },
+    "Unknown stream state": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Unknown stream state" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Неизвестное состояние потока" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Unbekannter Streamstatus" } }
+      }
+    },
+    "Not available": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Not available" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Нет данных" } },
+        "de": { "stringUnit": { "state": "translated", "value": "Nicht verfügbar" } }
+      }
+    },
+    "DAT cannot reach the glasses. Check Developer Mode, DAT availability for the glasses, and Bluetooth.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "DAT cannot reach the glasses. Check Developer Mode, DAT availability for the glasses, and Bluetooth." } },
+        "ru": { "stringUnit": { "state": "translated", "value": "DAT не может связаться с очками. Проверьте Developer Mode, доступность DAT для очков и Bluetooth." } },
+        "de": { "stringUnit": { "state": "translated", "value": "DAT erreicht die Brille nicht. Prüfe den Developer Mode, die DAT-Verfügbarkeit für die Brille und Bluetooth." } }
+      }
     }
   },
   "version": "1.0"

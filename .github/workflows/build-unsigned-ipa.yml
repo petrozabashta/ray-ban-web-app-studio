@@ -32,6 +32,16 @@ jobs:
       - name: Test FrameLoopCore
         run: swift test --package-path ios/FrameLoopCore
 
+  localization:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate String Catalog
+        run: node ios/tools/check-localizations.mjs
+
   ios-simulator:
     runs-on: macos-latest
     steps:
@@ -51,7 +61,7 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Validate iOS property lists
-        run: plutil -lint ios/FrameLoop/Info.plist ios/FrameLoop/FrameLoop.entitlements ios/FrameLoop/PrivacyInfo.xcprivacy
+        run: plutil -lint ios/FrameLoop/Info.plist ios/FrameLoop/PrivacyInfo.xcprivacy
       - name: Resolve app packages
         run: xcodebuild -resolvePackageDependencies -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop
       - name: Select an available iOS Simulator
@@ -78,6 +88,7 @@ jobs:
     runs-on: macos-latest
     needs:
       - core-tests
+      - localization
       - ios-simulator
       - windows-ipa-config
     steps:
@@ -97,7 +108,19 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Validate iOS property lists
-        run: plutil -lint ios/FrameLoop/Info.plist ios/FrameLoop/FrameLoop.entitlements ios/FrameLoop/PrivacyInfo.xcprivacy
+        run: plutil -lint ios/FrameLoop/Info.plist ios/FrameLoop/PrivacyInfo.xcprivacy
+      - name: Validate Bluetooth Classic configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if find ios/FrameLoop -name '*.entitlements' -print -quit | grep -q .; then
+            echo "App entitlements file found; the Bluetooth Classic sideload build must not request signing capabilities." >&2
+            exit 1
+          fi
+          if grep -n -E 'CODE_SIGN_ENTITLEMENTS|HotspotConfiguration|wifi-info' ios/FrameLoop/FrameLoop.xcodeproj/project.pbxproj; then
+            echo "The Xcode project still configures Wi-Fi entitlements." >&2
+            exit 1
+          fi
       - name: Resolve app packages
         run: xcodebuild -resolvePackageDependencies -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop
       - name: Set version and build number
@@ -137,6 +160,7 @@ jobs:
         run: |
           set -euo pipefail
           APP_SOURCE="$RUNNER_TEMP/GlassesZoom.xcarchive/Products/Applications/FrameLoop.app"
+          ARCHIVE_PATH="$RUNNER_TEMP/GlassesZoom.xcarchive"
           PACKAGE_DIR="$RUNNER_TEMP/ipa-package"
           IPA_PATH="$RUNNER_TEMP/GlassesZoom-unsigned.ipa"
           INFO_PATH="$RUNNER_TEMP/GlassesZoom-Info.plist"
@@ -156,6 +180,23 @@ jobs:
             exit 1
           fi
 
+          python3 - "$ARCHIVE_PATH" <<'PY'
+          from pathlib import Path
+          import sys
+
+          forbidden = (
+              b"com.apple.developer.networking.HotspotConfiguration",
+              b"com.apple.developer.networking.wifi-info",
+          )
+          archive = Path(sys.argv[1])
+          for path in archive.rglob("*"):
+              if path.is_file() and path.suffix in {".xcent", ".entitlements"}:
+                  contents = path.read_bytes()
+                  if any(key in contents for key in forbidden):
+                      raise SystemExit(f"Prohibited Wi-Fi entitlement found in {path}")
+          print("No HotspotConfiguration or wifi-info entitlement in archive entitlement metadata.")
+          PY
+
           (
             cd "$PACKAGE_DIR"
             /usr/bin/zip -qrX "$IPA_PATH" Payload
@@ -172,6 +213,37 @@ jobs:
             echo "Unsigned IPA unexpectedly contains embedded.mobileprovision." >&2
             exit 1
           fi
+
+          python3 - "$INFO_PATH" <<'PY'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as info_file:
+              info = plistlib.load(info_file)
+
+          required_modes = {"bluetooth-central", "bluetooth-peripheral", "external-accessory"}
+          mwdat = info.get("MWDAT", {})
+          assert mwdat.get("MetaAppID") == "0", "MWDAT.MetaAppID must be 0 for Developer Mode."
+          assert mwdat.get("AppLinkURLScheme") == "glassesframeloop://", "DAT callback scheme mismatch."
+          assert "glassesframeloop" in {
+              scheme
+              for entry in info.get("CFBundleURLTypes", [])
+              for scheme in entry.get("CFBundleURLSchemes", [])
+          }, "CFBundleURLTypes is missing glassesframeloop."
+          assert "com.meta.ar.wearable" in info.get("UISupportedExternalAccessoryProtocols", []), \
+              "Missing Meta External Accessory protocol."
+          assert required_modes.issubset(set(info.get("UIBackgroundModes", []))), \
+              "Missing a required Bluetooth Classic background mode."
+          assert "fb-viewapp" in info.get("LSApplicationQueriesSchemes", []), \
+              "Missing Meta AI URL query scheme."
+          assert info.get("NSBluetoothAlwaysUsageDescription", "").strip(), \
+              "Missing Bluetooth usage description."
+          assert "NSLocalNetworkUsageDescription" not in info, \
+              "Wi-Fi Local Network configuration must not be enabled in the Bluetooth Classic build."
+          assert "NSBonjourServices" not in info, \
+              "Wi-Fi Bonjour configuration must not be enabled in the Bluetooth Classic build."
+          print("Bluetooth Classic Info.plist configuration validated.")
+          PY
 
           shasum -a 256 "$IPA_PATH"
       - uses: actions/upload-artifact@v4

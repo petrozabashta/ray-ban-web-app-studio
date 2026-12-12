@@ -15,7 +15,7 @@ Native iOS proof of concept for Meta Wearables Device Access Toolkit (DAT), with
 1. Open `FrameLoop.xcodeproj` in Xcode and let Swift Package Manager resolve the Meta DAT dependency.
 2. Select your iPhone as the run destination, set your Apple development team, and use a unique bundle identifier registered with Meta.
 3. Keep the `glassesframeloop` callback scheme in the app target and configure the same callback for your Developer Mode integration.
-4. Install Device Access Toolkit on the display glasses from the Meta AI app.
+4. The DAT SDK is included in the iOS app; do not install a separate DAT app on the glasses. Pair the glasses in Meta AI and enable Developer Mode.
 5. Launch the app. No camera, microphone, or sensor permission is requested at launch.
 6. To test without glasses, tap **Выбрать видео** in the simulator section. The selected local video is decoded into a latest-frame pipeline and rendered in a `600×600` preview. Use the slider or pinch gesture for a 1–10× ROI zoom; mode, layout, display profile, contrast, brightness, and send pacing are adjustable while running.
 7. **Auto ROI** uses on-device Vision face and text detection on the latest in-memory frame; it neither uploads nor saves the image.
@@ -29,7 +29,9 @@ Native iOS proof of concept for Meta Wearables Device Access Toolkit (DAT), with
 15. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
 16. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
 
-The DAT PoC requests a `720×1280` raw stream at 15 FPS. Its display updates are serialized, and newer source frames replace the single pending frame. The simulator also uses a one-frame newest buffer and a serialized, paced sink. Metrics report send-call completion; they do not claim that a frame was physically shown.
+The DAT PoC configures Bluetooth Classic for the camera with Bluetooth LE for display and control. It requests `504×896` at 15 FPS by default; resolution (`720×1280`, `504×896`, `360×640`) and target frame rate (2, 7, 15, 24, or 30 FPS) are selectable before starting a session. DAT may adapt the actual stream to available Bluetooth Classic bandwidth. Diagnostics show the observed frame size and app-measured incoming FPS, but the SDK does not expose the active transport. Display updates are serialized, and newer source frames replace the single pending frame. Metrics report send-call completion; they do not confirm physical display refresh.
+
+The public integration guide describes Wi-Fi as the default camera path and the repository's current integration notes describe External Accessory as an optional Bluetooth Classic path. The exact camera/display behavior with DAT 1.1.1 and Ray-Ban Display still requires confirmation on physical hardware. This project removes Wi-Fi entitlements and Wi-Fi discovery keys for its Classic-only configuration; see [`docs/audit.md`](../../docs/audit.md).
 
 The interface supports English, German, and Russian using the iOS app language.
 
