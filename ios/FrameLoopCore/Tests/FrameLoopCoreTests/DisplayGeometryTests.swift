@@ -59,4 +59,28 @@ final class DisplayGeometryTests: XCTestCase {
             )
         )
     }
+
+    func testTileSlicesOverlapWithoutGapsAndRespectTheTileLimit() throws {
+        let slices = try XCTUnwrap(
+            DisplayGeometry.tileSlices(
+                length: 600,
+                tileLength: 256,
+                overlap: 16,
+                maximumCount: 64
+            )
+        )
+
+        XCTAssertEqual(slices.map(\.origin), [0, 240, 480])
+        XCTAssertEqual(slices.map(\.validLength), [256, 256, 120])
+        XCTAssertEqual(slices.map(\.discardLeading), [0, 8, 8])
+        XCTAssertEqual(slices.map(\.discardTrailing), [8, 8, 0])
+        XCTAssertNil(
+            DisplayGeometry.tileSlices(
+                length: 10_000,
+                tileLength: 64,
+                overlap: 16,
+                maximumCount: 2
+            )
+        )
+    }
 }

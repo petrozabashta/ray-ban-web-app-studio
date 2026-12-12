@@ -38,6 +38,25 @@ public struct PixelRect: Sendable, Equatable {
     }
 }
 
+public struct PixelTileSlice: Sendable, Equatable {
+    public let origin: Int
+    public let validLength: Int
+    public let discardLeading: Int
+    public let discardTrailing: Int
+
+    public init(
+        origin: Int,
+        validLength: Int,
+        discardLeading: Int,
+        discardTrailing: Int
+    ) {
+        self.origin = origin
+        self.validLength = validLength
+        self.discardLeading = discardLeading
+        self.discardTrailing = discardTrailing
+    }
+}
+
 public enum FrameOrientation: Sendable {
     case up
     case right
@@ -93,5 +112,47 @@ public enum DisplayGeometry {
         guard source.isValid, target.isValid else { return nil }
         return Double(min(source.width, source.height))
             / Double(min(target.width, target.height))
+    }
+
+    public static func tileSlices(
+        length: Int,
+        tileLength: Int,
+        overlap: Int,
+        maximumCount: Int
+    ) -> [PixelTileSlice]? {
+        guard length > 0,
+              tileLength > 0,
+              overlap >= 0,
+              overlap < tileLength,
+              maximumCount > 0
+        else {
+            return nil
+        }
+
+        var origins = [0]
+        var origin = 0
+        let step = tileLength - overlap
+        while tileLength < length - origin {
+            let (nextOrigin, overflow) = origin.addingReportingOverflow(step)
+            guard !overflow, nextOrigin > origin else { return nil }
+            origins.append(nextOrigin)
+            guard origins.count <= maximumCount else { return nil }
+            origin = nextOrigin
+        }
+
+        return origins.enumerated().map { index, tileOrigin in
+            let leadingOverlap = index == 0
+                ? 0
+                : (tileLength - (tileOrigin - origins[index - 1])) / 2
+            let trailingOverlap = index == origins.count - 1
+                ? 0
+                : (tileLength - (origins[index + 1] - tileOrigin)) / 2
+            return PixelTileSlice(
+                origin: tileOrigin,
+                validLength: min(tileLength, length - tileOrigin),
+                discardLeading: leadingOverlap,
+                discardTrailing: trailingOverlap
+            )
+        }
     }
 }

@@ -383,9 +383,26 @@ final class CoreMLSuperResolutionEnhancer: FrameEnhancer, @unchecked Sendable {
         }
 
         let overlap = Self.tileOverlap
-        let xOrigins = Self.tileOrigins(length: sourceWidth, tileLength: inputWidth, overlap: overlap)
-        let yOrigins = Self.tileOrigins(length: sourceHeight, tileLength: inputHeight, overlap: overlap)
-        let (tileCount, tileCountOverflow) = xOrigins.count.multipliedReportingOverflow(by: yOrigins.count)
+        guard let xTiles = DisplayGeometry.tileSlices(
+            length: sourceWidth,
+            tileLength: inputWidth,
+            overlap: overlap,
+            maximumCount: Self.maximumTileCount
+        ),
+              let yTiles = DisplayGeometry.tileSlices(
+                  length: sourceHeight,
+                  tileLength: inputHeight,
+                  overlap: overlap,
+                  maximumCount: Self.maximumTileCount
+              )
+        else {
+            throw NSError(
+                domain: "GlassesZoom.CoreML",
+                code: 3,
+                userInfo: [NSLocalizedDescriptionKey: String(localized: "ROI превышает лимит тайлов Core ML.")]
+            )
+        }
+        let (tileCount, tileCountOverflow) = xTiles.count.multipliedReportingOverflow(by: yTiles.count)
         guard !tileCountOverflow, tileCount <= Self.maximumTileCount else {
             throw NSError(
                 domain: "GlassesZoom.CoreML",
@@ -407,12 +424,12 @@ final class CoreMLSuperResolutionEnhancer: FrameEnhancer, @unchecked Sendable {
         }
         bitmap.interpolationQuality = .high
 
-        for y in yOrigins {
-            for x in xOrigins {
+        for yTile in yTiles {
+            for xTile in xTiles {
                 let inputBuffer = try makeInputBuffer(
                     from: image,
-                    x: x,
-                    y: y,
+                    x: xTile.origin,
+                    y: yTile.origin,
                     model: model
                 )
                 let provider = try MLDictionaryFeatureProvider(
@@ -434,16 +451,16 @@ final class CoreMLSuperResolutionEnhancer: FrameEnhancer, @unchecked Sendable {
                     throw FramePipelineError.renderingFailed
                 }
 
-                let validWidth = min(inputWidth, sourceWidth - x)
-                let validHeight = min(inputHeight, sourceHeight - y)
-                let left = x == 0 ? 0 : Int((Double(overlap / 2) * scaleX).rounded(.up))
-                let bottom = y == 0 ? 0 : Int((Double(overlap / 2) * scaleY).rounded(.up))
-                let right = x + inputWidth >= sourceWidth
-                    ? outputWidth - Int((Double(validWidth) * scaleX).rounded(.up))
-                    : Int((Double(overlap - overlap / 2) * scaleX).rounded(.up))
-                let top = y + inputHeight >= sourceHeight
-                    ? outputHeight - Int((Double(validHeight) * scaleY).rounded(.up))
-                    : Int((Double(overlap - overlap / 2) * scaleY).rounded(.up))
+                let left = Int((Double(xTile.discardLeading) * scaleX).rounded(.up))
+                let bottom = Int((Double(yTile.discardLeading) * scaleY).rounded(.up))
+                let validOutputWidth = Int((Double(xTile.validLength) * scaleX).rounded(.up))
+                let validOutputHeight = Int((Double(yTile.validLength) * scaleY).rounded(.up))
+                let right = xTile.discardTrailing == 0
+                    ? outputWidth - validOutputWidth
+                    : Int((Double(xTile.discardTrailing) * scaleX).rounded(.up))
+                let top = yTile.discardTrailing == 0
+                    ? outputHeight - validOutputHeight
+                    : Int((Double(yTile.discardTrailing) * scaleY).rounded(.up))
                 let cropRect = CGRect(
                     x: CGFloat(left),
                     y: CGFloat(bottom),
@@ -454,8 +471,8 @@ final class CoreMLSuperResolutionEnhancer: FrameEnhancer, @unchecked Sendable {
                     throw FramePipelineError.renderingFailed
                 }
                 let destination = CGRect(
-                    x: CGFloat(Double(x) * scaleX + Double(left)),
-                    y: CGFloat(Double(y) * scaleY + Double(bottom)),
+                    x: CGFloat(Double(xTile.origin) * scaleX + Double(left)),
+                    y: CGFloat(Double(yTile.origin) * scaleY + Double(bottom)),
                     width: cropRect.width,
                     height: cropRect.height
                 )
@@ -530,15 +547,6 @@ final class CoreMLSuperResolutionEnhancer: FrameEnhancer, @unchecked Sendable {
         )
     }
 
-    private static func tileOrigins(length: Int, tileLength: Int, overlap: Int) -> [Int] {
-        var origins = [0]
-        var origin = 0
-        while origin + tileLength < length {
-            origin += tileLength - overlap
-            origins.append(origin)
-        }
-        return origins
-    }
 }
 
 final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
