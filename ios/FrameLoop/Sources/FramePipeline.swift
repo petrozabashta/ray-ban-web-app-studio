@@ -214,7 +214,7 @@ final class CoreImageFrameEnhancer: FrameEnhancer, @unchecked Sendable {
 final class BalancedFrameEnhancer: FrameEnhancer, @unchecked Sendable {
     private struct ProcessingKey: Equatable {
         let zoom: Double
-        let center: NormalizedPoint
+        let center: FrameLoopCore.NormalizedPoint
         let layout: DisplayLayout
     }
 
