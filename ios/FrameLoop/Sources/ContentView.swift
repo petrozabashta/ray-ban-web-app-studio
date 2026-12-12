@@ -23,6 +23,10 @@ struct ContentView: View {
                         diagnosticsScreen
                     }
                     .buttonStyle(.bordered)
+                    NavigationLink("About Glasses Zoom") {
+                        aboutScreen
+                    }
+                    .buttonStyle(.bordered)
                     Button("Show setup guide") {
                         isSetupGuidePresented = true
                     }
@@ -261,6 +265,27 @@ struct ContentView: View {
         .task {
             await viewModel.refreshDiagnostics()
         }
+    }
+
+    private var aboutScreen: some View {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return Form {
+            Section("App information") {
+                LabeledContent(
+                    "Version",
+                    value: info["CFBundleShortVersionString"] as? String ?? "—"
+                )
+                LabeledContent(
+                    "Build",
+                    value: info["CFBundleVersion"] as? String ?? "—"
+                )
+                LabeledContent(
+                    "Bundle ID",
+                    value: Bundle.main.bundleIdentifier ?? "—"
+                )
+            }
+        }
+        .navigationTitle("About Glasses Zoom")
     }
 
     private var benchmarkControls: some View {
@@ -590,7 +615,7 @@ private struct SetupGuideView: View {
             id: 2,
             symbol: "viewfinder",
             title: "Start a session",
-            description: "Tap Start on the main screen. Camera permission is requested through Meta AI only after that action. Keep the app in the foreground; frames are processed locally."
+            description: "Tap Start on the main screen. Camera permission is requested through Meta AI only after that action. Keep the app in the foreground; frames are processed locally. With free Apple ID signing, the provisioning profile expires after 7 days. Re-sign and install over the existing app with the same Apple ID and Bundle ID to preserve local data."
         ),
     ]
 

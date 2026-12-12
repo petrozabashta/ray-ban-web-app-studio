@@ -45,6 +45,7 @@
 		A1000000000000000000001F /* FrameLoopTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FrameLoopTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000020 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
 		A10000000000000000000065 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A10000000000000000000068 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -79,6 +80,7 @@
 				A10000000000000000000042 /* Sources */,
 				A10000000000000000000015 /* Info.plist */,
 				A10000000000000000000016 /* FrameLoop.entitlements */,
+				A10000000000000000000068 /* App.xcconfig */,
 				A10000000000000000000017 /* README.md */,
 				A1000000000000000000001D /* Localizable.xcstrings */,
 				A10000000000000000000065 /* PrivacyInfo.xcprivacy */,
@@ -268,10 +270,10 @@
 		};
 		A10000000000000000000073 /* Debug target configuration */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000068 /* App.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = FrameLoop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
@@ -280,8 +282,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.FrameLoop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
@@ -291,10 +291,10 @@
 		};
 		A10000000000000000000074 /* Release target configuration */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000068 /* App.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = FrameLoop.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
@@ -302,8 +302,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.FrameLoop;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 6.0;
