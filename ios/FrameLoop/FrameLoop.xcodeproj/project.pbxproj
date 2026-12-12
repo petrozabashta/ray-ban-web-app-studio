@@ -12,6 +12,7 @@
 		A10000000000000000000004 /* MWDATCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000031 /* MWDATCore */; };
 		A10000000000000000000005 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000032 /* MWDATCamera */; };
 		A10000000000000000000006 /* MWDATDisplay in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000033 /* MWDATDisplay */; };
+		A10000000000000000000007 /* FrameLoopCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* FrameLoopCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 				A10000000000000000000004 /* MWDATCore in Frameworks */,
 				A10000000000000000000005 /* MWDATCamera in Frameworks */,
 				A10000000000000000000006 /* MWDATDisplay in Frameworks */,
+				A10000000000000000000007 /* FrameLoopCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -83,6 +85,7 @@
 				A10000000000000000000031 /* MWDATCore */,
 				A10000000000000000000032 /* MWDATCamera */,
 				A10000000000000000000033 /* MWDATDisplay */,
+				A10000000000000000000035 /* FrameLoopCore */,
 			);
 			productName = FrameLoop;
 			productReference = A10000000000000000000014 /* FrameLoop.app */;
@@ -107,7 +110,10 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (en, Base);
 			mainGroup = A10000000000000000000041;
-			packageReferences = (A10000000000000000000034 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,);
+			packageReferences = (
+				A10000000000000000000034 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */,
+				A10000000000000000000036 /* XCLocalSwiftPackageReference "FrameLoopCore" */,
+			);
 			productRefGroup = A10000000000000000000043 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -238,6 +244,13 @@
 		};
 /* End XCRemoteSwiftPackageReference section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		A10000000000000000000036 /* XCLocalSwiftPackageReference "FrameLoopCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../FrameLoopCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A10000000000000000000031 /* MWDATCore */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -253,6 +266,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000034 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
 			productName = MWDATDisplay;
+		};
+		A10000000000000000000035 /* FrameLoopCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000036 /* XCLocalSwiftPackageReference "FrameLoopCore" */;
+			productName = FrameLoopCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

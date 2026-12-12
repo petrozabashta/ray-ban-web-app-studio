@@ -1,0 +1,32 @@
+name: iOS Build and Tests
+
+on:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios-build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '26.4.1'
+      - name: Verify Xcode version
+        run: xcodebuild -version
+      - name: Resolve app packages
+        run: xcodebuild -resolvePackageDependencies -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop
+      - name: Build iOS app for Simulator
+        run: xcodebuild build -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+      - name: Run Core tests on iOS Simulator
+        run: xcodebuild test -packagePath ios/FrameLoopCore -scheme FrameLoopCore-Package -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=latest' CODE_SIGNING_ALLOWED=NO
