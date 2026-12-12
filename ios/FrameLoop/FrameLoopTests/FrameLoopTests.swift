@@ -24,10 +24,28 @@ final class FrameLoopTests: XCTestCase {
 
         let first = try detector.compare(darkImage)
         XCTAssertFalse(first.isUnchanged)
-        detector.recordSent(first)
+        detector.recordBaseline(first)
         XCTAssertTrue(try detector.compare(darkImage).isUnchanged)
         let changed = try detector.compare(brightImage)
         XCTAssertFalse(changed.isUnchanged)
+    }
+
+    func testStaticSceneThrottleProcessesFirstAndEveryFifthUnchangedFrame() throws {
+        var throttle = StaticSceneProcessingThrottle()
+        let pixelBuffer = try makePatternedPixelBuffer(width: 160, height: 120)
+        let decisions = try (1...7).map { sequence in
+            try throttle.shouldProcess(
+                CapturedFrame(
+                    pixelBuffer: pixelBuffer,
+                    sequence: UInt64(sequence),
+                    receivedAtNanoseconds: UInt64(sequence),
+                    decodeDurationNanoseconds: 0,
+                    orientation: .up
+                )
+            )
+        }
+
+        XCTAssertEqual(decisions, [true, false, false, false, false, true, false])
     }
 
     func testPortraitFrameIsOrientedAndAdaptedToDisplaySize() throws {

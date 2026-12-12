@@ -255,6 +255,11 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if let battery = viewModel.frameMetrics.batteryPercent, battery <= 20 {
+                Text("Low battery: processing is temporarily reduced.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
             if viewModel.frameMetrics.qualityFallbackActive {
                 Text(
                     viewModel.frameMetrics.qualityFallbackMessage

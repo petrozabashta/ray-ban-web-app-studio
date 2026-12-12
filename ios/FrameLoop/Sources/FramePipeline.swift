@@ -310,7 +310,7 @@ struct DisplayFrameChangeDetector {
         let isUnchanged: Bool
     }
 
-    private static let sampleSide = 16
+    static let sampleSize = 16
     private static let maximumUnchangedMeanSquaredError = 0.0025
     private var lastSentSignature: [UInt8]?
 
@@ -333,7 +333,7 @@ struct DisplayFrameChangeDetector {
         return Comparison(signature: nextSignature, isUnchanged: isUnchanged)
     }
 
-    mutating func recordSent(_ comparison: Comparison) {
+    mutating func recordBaseline(_ comparison: Comparison) {
         lastSentSignature = comparison.signature
     }
 
@@ -343,16 +343,16 @@ struct DisplayFrameChangeDetector {
 
     private static func signature(for image: CGImage) throws -> [UInt8] {
         let bytesPerPixel = 4
-        let bytesPerRow = sampleSide * bytesPerPixel
-        var pixels = [UInt8](repeating: 0, count: sampleSide * bytesPerRow)
+        let bytesPerRow = Self.sampleSize * bytesPerPixel
+        var pixels = [UInt8](repeating: 0, count: Self.sampleSize * bytesPerRow)
         let didRender = pixels.withUnsafeMutableBytes { buffer -> Bool in
             let bitmapInfo =
                 CGBitmapInfo.byteOrder32Big.rawValue
                 | CGImageAlphaInfo.noneSkipLast.rawValue
             guard let context = CGContext(
                 data: buffer.baseAddress,
-                width: sampleSide,
-                height: sampleSide,
+                width: Self.sampleSize,
+                height: Self.sampleSize,
                 bitsPerComponent: 8,
                 bytesPerRow: bytesPerRow,
                 space: CGColorSpaceCreateDeviceRGB(),
@@ -366,8 +366,8 @@ struct DisplayFrameChangeDetector {
                 in: CGRect(
                     x: 0,
                     y: 0,
-                    width: CGFloat(sampleSide),
-                    height: CGFloat(sampleSide)
+                    width: CGFloat(Self.sampleSize),
+                    height: CGFloat(Self.sampleSize)
                 )
             )
             return true
@@ -377,7 +377,7 @@ struct DisplayFrameChangeDetector {
         }
 
         var signature: [UInt8] = []
-        signature.reserveCapacity(sampleSide * sampleSide)
+        signature.reserveCapacity(Self.sampleSize * Self.sampleSize)
         for offset in stride(from: 0, to: pixels.count, by: bytesPerPixel) {
             let red = Int(pixels[offset])
             let green = Int(pixels[offset + 1])
@@ -385,6 +385,63 @@ struct DisplayFrameChangeDetector {
             signature.append(UInt8((red * 54 + green * 183 + blue * 19) >> 8))
         }
         return signature
+    }
+}
+
+struct StaticSceneProcessingThrottle {
+    private static let processEveryUnchangedFrameCount = 5
+    private let context = CoreImageFrameEnhancer.makeContext()
+    private var changeDetector = DisplayFrameChangeDetector()
+    private var unchangedFrameCount = 0
+
+    mutating func shouldProcess(_ frame: CapturedFrame) throws -> Bool {
+        let image = FrameImageGeometry.orientedImage(
+            from: frame.pixelBuffer,
+            orientation: frame.orientation
+        )
+        let extent = image.extent
+        guard extent.width > 0, extent.height > 0 else {
+            throw FramePipelineError.renderingFailed
+        }
+        let normalized = image.transformed(
+            by: CGAffineTransform(
+                translationX: -extent.minX,
+                y: -extent.minY
+            )
+        )
+        let targetSide = CGFloat(DisplayFrameChangeDetector.sampleSize)
+        let targetRect = CGRect(x: 0, y: 0, width: targetSide, height: targetSide)
+        let scaled = normalized.transformed(
+            by: CGAffineTransform(
+                scaleX: targetSide / extent.width,
+                y: targetSide / extent.height
+            )
+        )
+        guard let thumbnail = context.createCGImage(
+            scaled.cropped(to: targetRect),
+            from: targetRect
+        ) else {
+            throw FramePipelineError.renderingFailed
+        }
+        let comparison = try changeDetector.compare(thumbnail)
+        guard comparison.isUnchanged else {
+            unchangedFrameCount = 0
+            changeDetector.recordBaseline(comparison)
+            return true
+        }
+
+        unchangedFrameCount += 1
+        guard unchangedFrameCount >= Self.processEveryUnchangedFrameCount else {
+            return false
+        }
+        unchangedFrameCount = 0
+        changeDetector.recordBaseline(comparison)
+        return true
+    }
+
+    mutating func reset() {
+        changeDetector.reset()
+        unchangedFrameCount = 0
     }
 }
 
@@ -1655,7 +1712,7 @@ actor DisplayFrameSender {
             do {
                 try await sink.send(frame)
                 if let changeComparison {
-                    changeDetector.recordSent(changeComparison)
+                    changeDetector.recordBaseline(changeComparison)
                 }
                 let completedAt = DispatchTime.now().uptimeNanoseconds
                 pacer.recordSendCompleted(
@@ -1709,6 +1766,7 @@ actor FramePipeline {
     private var isRunning = false
     private var isFreezingFrame = false
     private var recentFrames: [CapturedFrame] = []
+    private var staticSceneThrottle = StaticSceneProcessingThrottle()
 
     private static let maximumRecentFrameCount = 3
 
@@ -1735,6 +1793,7 @@ actor FramePipeline {
         await metrics.reset()
         isFreezingFrame = false
         recentFrames.removeAll(keepingCapacity: true)
+        staticSceneThrottle.reset()
         let events = try await source.start()
         do {
             try await sender.start()
@@ -1757,6 +1816,7 @@ actor FramePipeline {
 
     func updateSettings(_ settings: FrameProcessingSettings) async {
         self.settings = settings
+        staticSceneThrottle.reset()
         await sender.updateMinimumInterval(settings.minimumSendIntervalNanoseconds)
     }
 
@@ -1835,6 +1895,12 @@ actor FramePipeline {
             }
             await metrics.recordInput(frame)
             do {
+                if settings.skipUnchangedFrames {
+                    guard try staticSceneThrottle.shouldProcess(frame) else {
+                        await metrics.recordUnchangedFrameSkipped()
+                        return
+                    }
+                }
                 let enhanced = try enhancer.enhance(frame, settings: settings)
                 let output = try adapter.adapt(enhanced, settings: settings)
                 await metrics.recordProcessing(

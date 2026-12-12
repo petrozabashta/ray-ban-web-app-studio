@@ -21,7 +21,7 @@ Native iOS proof of concept for Meta Wearables Device Access Toolkit (DAT), with
 7. **Auto ROI** uses on-device Vision face and text detection on the latest in-memory frame; it neither uploads nor saves the image.
 8. **Freeze best frame** stops the source, ranks up to three recent frames by edge-energy, then runs the Quality enhancer once. If no model is bundled or inference fails, the existing Balanced fallback is used. Start the source again to resume.
 9. **Reading mode** runs local Vision OCR for supported English, German, and Russian text, then sends a high-contrast white-on-black `600×600` text view. The recognized text is not stored.
-10. Display options include indoor/outdoor/high-contrast presets, optional monochrome and light edges on black, adjustable edge boost, and skipping nearly unchanged frames. These are local image-processing options, not a guarantee of sunlight readability or physical display refresh.
+10. Display options include indoor/outdoor/high-contrast presets, optional monochrome and light edges on black, adjustable edge boost, and skipping nearly unchanged frames. A stable scene reduces enhancement to one frame in five; low battery/thermal pressure also lowers enhancement mode. These are local processing behaviors, not a guarantee of sunlight readability or physical display refresh.
 11. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
 12. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
 

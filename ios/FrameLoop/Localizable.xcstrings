@@ -641,6 +641,22 @@
         }
       }
     },
+    "Low battery: processing is temporarily reduced.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low battery: processing is temporarily reduced."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Низкий заряд: нагрузка на обработку временно снижена."
+          }
+        }
+      }
+    },
     "Selecting sharpest frame…": {
       "localizations": {
         "en": {
