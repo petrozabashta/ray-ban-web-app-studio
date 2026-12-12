@@ -86,6 +86,36 @@ final class FrameLoopTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testBenchmarkReportExportsPerModeSimulatorAverages() throws {
+        let metrics = FrameMetricsModel()
+        metrics.beginBenchmarkRun(videoName: "scene.mp4")
+        let frame = CapturedFrame(
+            pixelBuffer: try makePixelBuffer(width: 320, height: 240),
+            sequence: 1,
+            receivedAtNanoseconds: 1,
+            decodeDurationNanoseconds: 5_000_000,
+            orientation: .up
+        )
+        let settings = FrameProcessingSettings(layout: .fullFrame)
+        let enhanced = try CoreImageFrameEnhancer().enhance(frame, settings: settings)
+        let displayFrame = try CoreImageDisplayAdapter().adapt(enhanced, settings: settings)
+        metrics.recordProcessing(displayFrame, at: 2_000_000_000)
+        metrics.recordSendCompleted(
+            displayFrame,
+            startedAt: 2_100_000_000,
+            completedAt: 2_200_000_000
+        )
+
+        XCTAssertTrue(metrics.benchmarkMarkdown.contains("scene.mp4"))
+        XCTAssertTrue(metrics.benchmarkMarkdown.contains("| Live | 1 / 1 |"))
+        XCTAssertTrue(metrics.benchmarkMarkdown.contains("| 100.0 |"))
+        XCTAssertTrue(metrics.hasBenchmarkMeasurements)
+
+        metrics.clearBenchmark()
+        XCTAssertFalse(metrics.hasBenchmarkMeasurements)
+    }
+
     private func makePixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
         var pixelBuffer: CVPixelBuffer?
         let attributes = [

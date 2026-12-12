@@ -31,6 +31,7 @@ struct EnhancedFrame: @unchecked Sendable {
 
 struct DisplayFrame: @unchecked Sendable {
     let image: UIImage
+    let enhancementMode: EnhancementMode
     let sequence: UInt64
     let receivedAtNanoseconds: UInt64
     let decodeDurationNanoseconds: UInt64
@@ -813,6 +814,7 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
 
         return DisplayFrame(
             image: UIImage(cgImage: cgImage, scale: 1, orientation: .up),
+            enhancementMode: frame.qualityFallbackActive ? .balanced : settings.mode,
             sequence: source.sequence,
             receivedAtNanoseconds: source.receivedAtNanoseconds,
             decodeDurationNanoseconds: source.decodeDurationNanoseconds,
@@ -929,6 +931,40 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
 @Observable
 @MainActor
 final class FrameMetricsModel {
+    private struct BenchmarkKey: Hashable {
+        let videoName: String
+        let mode: EnhancementMode
+        let qualityFallbackActive: Bool
+
+        var modeLabel: String {
+            if qualityFallbackActive {
+                return "Quality → Balanced fallback"
+            }
+            switch mode {
+            case .live: return "Live"
+            case .balanced: return "Balanced"
+            case .quality: return "Quality"
+            case .automatic: return "Auto"
+            }
+        }
+    }
+
+    private struct BenchmarkTotals {
+        var processedFrames = 0
+        var decodeMilliseconds = 0.0
+        var enhanceMilliseconds = 0.0
+        var adaptMilliseconds = 0.0
+        var processingFPS = 0.0
+        var processingFPSSamples = 0
+        var sentFrames = 0
+        var sendMilliseconds = 0.0
+        var endToEndMilliseconds = 0.0
+        var sendFPS = 0.0
+        var sendFPSSamples = 0
+        var inputFPS = 0.0
+        var inputFPSSamples = 0
+    }
+
     private(set) var status = String(localized: "Остановлено")
     private(set) var isRunning = false
     private(set) var receivedFrameCount: UInt64 = 0
@@ -954,6 +990,49 @@ final class FrameMetricsModel {
     private var sendRate = FrameRateMeter()
     private var lastInputSequence: UInt64?
     private var reportedSendDrops: UInt64 = 0
+    private var benchmarkVideoName: String?
+    private var benchmarkTotals: [BenchmarkKey: BenchmarkTotals] = [:]
+
+    var hasBenchmarkMeasurements: Bool { !benchmarkTotals.isEmpty }
+
+    var benchmarkMarkdown: String {
+        let ordered = benchmarkTotals.sorted { lhs, rhs in
+            if lhs.key.videoName != rhs.key.videoName {
+                return lhs.key.videoName.localizedStandardCompare(rhs.key.videoName) == .orderedAscending
+            }
+            return lhs.key.modeLabel < rhs.key.modeLabel
+        }
+        guard !ordered.isEmpty else {
+            return "# Glasses Zoom simulator benchmark\n\nNo measurements collected yet.\n"
+        }
+
+        let rows = ordered.map { key, totals in
+            let videoName = key.videoName
+                .replacingOccurrences(of: "|", with: "\\|")
+                .replacingOccurrences(of: "\n", with: " ")
+            let inputFPS = average(totals.inputFPS, count: totals.inputFPSSamples)
+            let processingFPS = average(totals.processingFPS, count: totals.processingFPSSamples)
+            let sendFPS = average(totals.sendFPS, count: totals.sendFPSSamples)
+            return "| \(videoName) | \(key.modeLabel) | \(totals.processedFrames) / \(totals.sentFrames) | "
+                + "\(formatAverage(totals.decodeMilliseconds, count: totals.processedFrames)) | "
+                + "\(formatAverage(totals.enhanceMilliseconds, count: totals.processedFrames)) | "
+                + "\(formatAverage(totals.adaptMilliseconds, count: totals.processedFrames)) | "
+                + "\(formatAverage(totals.sendMilliseconds, count: totals.sentFrames)) | "
+                + "\(formatAverage(totals.endToEndMilliseconds, count: totals.sentFrames)) | "
+                + "\(formatAverage(inputFPS, count: totals.inputFPSSamples)) / "
+                + "\(formatAverage(processingFPS, count: totals.processingFPSSamples)) / "
+                + "\(formatAverage(sendFPS, count: totals.sendFPSSamples)) |"
+        }
+        return """
+        # Glasses Zoom simulator benchmark
+
+        All timings are arithmetic averages. `send()` is API completion time, not confirmation of physical display refresh. Source video: selected file name only.
+
+        | Video | Mode (effective) | Processed / sent frames | Decode avg (ms) | Enhance avg (ms) | Adapt avg (ms) | send() avg (ms) | Frame→send avg (ms) | Input / processing / completed-send FPS |
+        |---|---|---:|---:|---:|---:|---:|---:|---:|
+        \(rows.joined(separator: "\n"))
+        """
+    }
 
     func reset() {
         inputRate = FrameRateMeter()
@@ -993,6 +1072,17 @@ final class FrameMetricsModel {
             frameCount: frameCount,
             at: frame.receivedAtNanoseconds
         )
+        if let inputFPS, let benchmarkVideoName {
+            let key = BenchmarkKey(
+                videoName: benchmarkVideoName,
+                mode: effectiveMode,
+                qualityFallbackActive: false
+            )
+            var totals = benchmarkTotals[key, default: BenchmarkTotals()]
+            totals.inputFPS += inputFPS
+            totals.inputFPSSamples += 1
+            benchmarkTotals[key] = totals
+        }
         lastInputSequence = frame.sequence
         decodeMilliseconds = Double(frame.decodeDurationNanoseconds) / 1_000_000
     }
@@ -1008,6 +1098,23 @@ final class FrameMetricsModel {
         if frame.qualityFallbackActive {
             effectiveMode = .balanced
         }
+        if let benchmarkVideoName {
+            let key = BenchmarkKey(
+                videoName: benchmarkVideoName,
+                mode: frame.enhancementMode,
+                qualityFallbackActive: frame.qualityFallbackActive
+            )
+            var totals = benchmarkTotals[key, default: BenchmarkTotals()]
+            totals.processedFrames += 1
+            totals.decodeMilliseconds += Double(frame.decodeDurationNanoseconds) / 1_000_000
+            totals.enhanceMilliseconds += Double(frame.enhancementDurationNanoseconds) / 1_000_000
+            totals.adaptMilliseconds += Double(frame.adaptationDurationNanoseconds) / 1_000_000
+            if let processingFPS {
+                totals.processingFPS += processingFPS
+                totals.processingFPSSamples += 1
+            }
+            benchmarkTotals[key] = totals
+        }
     }
 
     func recordSendCompleted(
@@ -1021,7 +1128,43 @@ final class FrameMetricsModel {
             ? Double(completedAt - frame.receivedAtNanoseconds) / 1_000_000
             : nil
         completedSendFPS = sendRate.record(frameCount: 1, at: completedAt)
+        if let benchmarkVideoName {
+            let key = BenchmarkKey(
+                videoName: benchmarkVideoName,
+                mode: frame.enhancementMode,
+                qualityFallbackActive: frame.qualityFallbackActive
+            )
+            var totals = benchmarkTotals[key, default: BenchmarkTotals()]
+            totals.sentFrames += 1
+            totals.sendMilliseconds += Double(duration) / 1_000_000
+            if let endToEndMilliseconds {
+                totals.endToEndMilliseconds += endToEndMilliseconds
+            }
+            if let completedSendFPS {
+                totals.sendFPS += completedSendFPS
+                totals.sendFPSSamples += 1
+            }
+            benchmarkTotals[key] = totals
+        }
         status = String(localized: "send() завершён; физический показ кадра не подтверждён")
+    }
+
+    func beginBenchmarkRun(videoName: String?) {
+        benchmarkVideoName = videoName
+    }
+
+    func clearBenchmark() {
+        benchmarkTotals.removeAll()
+    }
+
+    private func average(_ total: Double, count: Int) -> Double? {
+        guard count > 0 else { return nil }
+        return total / Double(count)
+    }
+
+    private func formatAverage(_ total: Double, count: Int) -> String {
+        guard let value = average(total, count: count), value.isFinite else { return "—" }
+        return String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), value)
     }
 
     func recordSendFailure(

@@ -95,6 +95,7 @@ final class FrameLoopViewModel {
             return
         }
 
+        frameMetrics.beginBenchmarkRun(videoName: nil)
         isStarting = true
         isStopping = false
         status = String(localized: "Подключение к очкам…")
@@ -158,6 +159,7 @@ final class FrameLoopViewModel {
             return
         }
         selectedVideoName = url.lastPathComponent
+        frameMetrics.beginBenchmarkRun(videoName: url.lastPathComponent)
         updateAdaptiveSettings()
 
         let source = VideoFileSource(url: url)
@@ -244,6 +246,7 @@ final class FrameLoopViewModel {
         guard let pipeline = simulatorPipeline else { return }
         Task { @MainActor in
             await pipeline.stop()
+            frameMetrics.beginBenchmarkRun(videoName: nil)
             if simulatorPipeline === pipeline {
                 simulatorPipeline = nil
             }

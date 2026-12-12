@@ -417,6 +417,54 @@
         }
       }
     },
+    "Export benchmark": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export benchmark"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспортировать benchmark"
+          }
+        }
+      }
+    },
+    "Clear benchmark": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear benchmark"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очистить benchmark"
+          }
+        }
+      }
+    },
+    "Select the same video and run once in each mode. Results stay in memory until export or clear.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the same video and run once in each mode. Results stay in memory until export or clear."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите одно и то же видео и запустите каждый режим отдельно. Результаты хранятся в памяти до экспорта или очистки."
+          }
+        }
+      }
+    },
     "Режим обработки": {
       "localizations": {
         "en": {

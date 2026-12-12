@@ -161,6 +161,7 @@ struct ContentView: View {
             if viewModel.showsMetrics {
                 metricsOverlay
             }
+            benchmarkControls
 
             if let error = viewModel.frameMetrics.lastError {
                 Text(error)
@@ -172,6 +173,26 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
         .padding()
         .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var benchmarkControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Select the same video and run once in each mode. Results stay in memory until export or clear.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack {
+                ShareLink(item: viewModel.frameMetrics.benchmarkMarkdown) {
+                    Label("Export benchmark", systemImage: "square.and.arrow.up")
+                }
+                .disabled(!viewModel.frameMetrics.hasBenchmarkMeasurements)
+
+                Button("Clear benchmark", role: .destructive) {
+                    viewModel.frameMetrics.clearBenchmark()
+                }
+                .disabled(!viewModel.frameMetrics.hasBenchmarkMeasurements)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var settingsControls: some View {
