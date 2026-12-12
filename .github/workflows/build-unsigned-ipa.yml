@@ -1,0 +1,205 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  core-tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.swiftpm/cache
+            ~/Library/Caches/org.swift.swiftpm
+          key: ${{ runner.os }}-swiftpm-${{ hashFiles('ios/FrameLoopCore/Package.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-swiftpm-
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Test FrameLoopCore
+        run: swift test --package-path ios/FrameLoopCore
+
+  ios-simulator:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.swiftpm/cache
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Developer/Xcode/DerivedData/SourcePackages
+          key: ${{ runner.os }}-xcode-spm-${{ hashFiles('ios/FrameLoop/FrameLoop.xcodeproj/project.pbxproj', 'ios/FrameLoopCore/Package.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-spm-
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Validate iOS property lists
+        run: plutil -lint ios/FrameLoop/Info.plist ios/FrameLoop/FrameLoop.entitlements ios/FrameLoop/PrivacyInfo.xcprivacy
+      - name: Resolve app packages
+        run: xcodebuild -resolvePackageDependencies -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop
+      - name: Select an available iOS Simulator
+        run: |
+          SIMULATOR_ID="$(xcrun simctl list devices available --json | ruby -rjson -e 'data = JSON.parse(STDIN.read); devices = data.fetch("devices").flat_map { |runtime, items| runtime.include?("iOS") ? items : [] }.select { |item| item["isAvailable"] }; device = devices.find { |item| item.fetch("deviceTypeIdentifier", "").include?("iPhone") } || devices.first; abort "No available iOS Simulator device" unless device; puts device.fetch("udid")')"
+          echo "Selected simulator: $SIMULATOR_ID"
+          echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
+      - name: Build iOS app for Simulator
+        run: xcodebuild build -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop -destination 'generic/platform=iOS Simulator' ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+      - name: Test iOS app on Simulator
+        run: xcodebuild test -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop -destination "platform=iOS Simulator,id=$SIMULATOR_ID" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+
+  windows-ipa-config:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Test local unsigned IPA configurator
+        run: python -m unittest discover -s ios/tools -p test_configure_unsigned_ipa.py
+
+  unsigned-ipa:
+    runs-on: macos-latest
+    needs:
+      - core-tests
+      - ios-simulator
+      - windows-ipa-config
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.swiftpm/cache
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Developer/Xcode/DerivedData/SourcePackages
+          key: ${{ runner.os }}-xcode-spm-${{ hashFiles('ios/FrameLoop/FrameLoop.xcodeproj/project.pbxproj', 'ios/FrameLoopCore/Package.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-xcode-spm-
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Validate iOS property lists
+        run: plutil -lint ios/FrameLoop/Info.plist ios/FrameLoop/FrameLoop.entitlements ios/FrameLoop/PrivacyInfo.xcprivacy
+      - name: Resolve app packages
+        run: xcodebuild -resolvePackageDependencies -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop
+      - name: Set version and build number
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Release tag must use vX.Y.Z format." >&2
+              exit 1
+            fi
+          else
+            version="1.0.0"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+      - name: Archive unsigned iOS app
+        env:
+          APP_VERSION: ${{ steps.version.outputs.version }}
+          APP_BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          xcodebuild archive \
+            -project ios/FrameLoop/FrameLoop.xcodeproj \
+            -scheme FrameLoop \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/GlassesZoom.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            SKIP_INSTALL=NO \
+            MARKETING_VERSION="$APP_VERSION" \
+            CURRENT_PROJECT_VERSION="$APP_BUILD" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+      - name: Package and validate unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_SOURCE="$RUNNER_TEMP/GlassesZoom.xcarchive/Products/Applications/FrameLoop.app"
+          PACKAGE_DIR="$RUNNER_TEMP/ipa-package"
+          IPA_PATH="$RUNNER_TEMP/GlassesZoom-unsigned.ipa"
+          INFO_PATH="$RUNNER_TEMP/GlassesZoom-Info.plist"
+
+          test -d "$APP_SOURCE"
+          mkdir -p "$PACKAGE_DIR/Payload"
+          ditto "$APP_SOURCE" "$PACKAGE_DIR/Payload/GlassesZoom.app"
+          test -f "$PACKAGE_DIR/Payload/GlassesZoom.app/Info.plist"
+
+          APP_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PACKAGE_DIR/Payload/GlassesZoom.app/Info.plist")
+          APP_EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$PACKAGE_DIR/Payload/GlassesZoom.app/Info.plist")
+          test "$APP_BUNDLE_ID" = "com.petrozabashta.glasseszoom"
+          test -f "$PACKAGE_DIR/Payload/GlassesZoom.app/$APP_EXECUTABLE"
+
+          if find "$PACKAGE_DIR/Payload" -name embedded.mobileprovision -print -quit | grep -q .; then
+            echo "Unsigned IPA unexpectedly contains embedded.mobileprovision." >&2
+            exit 1
+          fi
+
+          (
+            cd "$PACKAGE_DIR"
+            /usr/bin/zip -qrX "$IPA_PATH" Payload
+          )
+
+          APP_ROOTS="$(unzip -Z1 "$IPA_PATH" | awk -F/ '$1 == "Payload" && $2 ~ /\.app$/ { print $1 "/" $2 }' | sort -u)"
+          APP_COUNT="$(printf '%s\n' "$APP_ROOTS" | sed '/^$/d' | wc -l | tr -d ' ')"
+          test "$APP_COUNT" = "1"
+          test "$APP_ROOTS" = "Payload/GlassesZoom.app"
+          unzip -p "$IPA_PATH" Payload/GlassesZoom.app/Info.plist > "$INFO_PATH"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$INFO_PATH" >/dev/null
+          unzip -Z1 "$IPA_PATH" | grep -Fxq "Payload/GlassesZoom.app/$APP_EXECUTABLE"
+          if unzip -Z1 "$IPA_PATH" | grep -q 'embedded.mobileprovision'; then
+            echo "Unsigned IPA unexpectedly contains embedded.mobileprovision." >&2
+            exit 1
+          fi
+
+          shasum -a 256 "$IPA_PATH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GlassesZoom-unsigned-ipa
+          path: ${{ runner.temp }}/GlassesZoom-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-release:
+    runs-on: ubuntu-latest
+    needs: unsigned-ipa
+    if: startsWith(github.ref, 'refs/tags/v') && github.event.repository.private == false
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GlassesZoom-unsigned-ipa
+          path: release-assets
+      - name: Attach IPA to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" release-assets/GlassesZoom-unsigned.ipa --clobber
+          else
+            gh release create "$TAG_NAME" release-assets/GlassesZoom-unsigned.ipa \
+              --title "Glasses Zoom $TAG_NAME" \
+              --generate-notes
+          fi
