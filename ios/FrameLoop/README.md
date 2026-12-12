@@ -29,9 +29,11 @@ The interface supports English and Russian using the iOS app language.
 
 - Camera/video processing and display payloads stay in app memory; the app does not save frames or send them to a custom server.
 - The simulator reads only a video file explicitly selected by the user. It is labelled `DEMO / MOCK` and does not emulate DAT connectivity.
-- DAT telemetry opt-out is enabled in `Info.plist`. The app adds no analytics.
+- The app has no custom HTTP/cloud upload implementation or analytics. DAT telemetry opt-out is enabled in `Info.plist`; Meta DAT registration and device transport remain SDK-managed.
+- `PrivacyInfo.xcprivacy` declares no app-collected data, no tracking, and no required-reason APIs. DAT SDK privacy behavior is separate from the app's declaration.
+- Benchmark values remain in memory and leave the app only after the user explicitly taps **Export benchmark** in the system share sheet. The export contains the selected video filename and timing/count metrics, never image frames.
 - DAT camera/display and the video-file simulator share the same bounded `FramePipeline`. The image path uses Core Image ROI crop, Lanczos scaling, and light sharpening; these operations interpolate existing pixels and do not add sensor detail.
-- `Quality` currently falls back to Core Image because no Core ML SR model is bundled. `Balanced` uses spatial denoising only; optical-flow stabilisation and multi-frame SR remain future work.
+- `Quality` currently falls back to Core Image because no Core ML SR model is bundled. `Balanced` uses Vision translational registration and a bounded three-frame temporal denoising blend; it does not implement sub-pixel multi-frame super-resolution.
 - This is a developer-preview prototype, not an App Store release.
 - Physical glasses and an iPhone are required to validate the camera-to-display loop. The repository's Windows environment cannot build or run this Xcode project.
 - Display API throughput, actual displayed frame rate, and latency are not guaranteed or measured here. Each display update replaces the full view.

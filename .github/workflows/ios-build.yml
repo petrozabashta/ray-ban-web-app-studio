@@ -62,6 +62,8 @@ jobs:
             ${{ runner.os }}-xcode-spm-
       - name: Verify Xcode version
         run: xcodebuild -version
+      - name: Validate Privacy Manifest
+        run: plutil -lint ios/FrameLoop/PrivacyInfo.xcprivacy
       - name: Resolve app packages
         run: xcodebuild -resolvePackageDependencies -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop
       - name: Select an available iOS Simulator
