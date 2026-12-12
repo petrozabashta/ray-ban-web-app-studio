@@ -62,6 +62,7 @@ enum FramePipelineError: LocalizedError {
     case invalidPixelBuffer
     case renderingFailed
     case sinkNotRunning
+    case sourceAlreadyRunning
 
     var errorDescription: String? {
         switch self {
@@ -71,6 +72,8 @@ enum FramePipelineError: LocalizedError {
             return "Не удалось подготовить изображение 600×600."
         case .sinkNotRunning:
             return "Приёмник изображения не запущен."
+        case .sourceAlreadyRunning:
+            return "Источник кадров уже запущен."
         }
     }
 }
@@ -300,6 +303,7 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
 final class FrameMetricsModel {
     private(set) var status = "Остановлено"
     private(set) var isRunning = false
+    private(set) var receivedFrameCount: UInt64 = 0
     private(set) var inputFPS: Double?
     private(set) var processingFPS: Double?
     private(set) var completedSendFPS: Double?
@@ -334,20 +338,27 @@ final class FrameMetricsModel {
         sendMilliseconds = nil
         endToEndMilliseconds = nil
         droppedFrames = 0
+        receivedFrameCount = 0
         lastError = nil
         status = "Запуск…"
         isRunning = false
     }
 
     func recordInput(_ frame: CapturedFrame) {
-        if let lastInputSequence, frame.sequence > lastInputSequence {
-            let frameCount = frame.sequence - lastInputSequence
+        let frameCount: UInt64
+        if let lastInputSequence {
+            guard frame.sequence > lastInputSequence else { return }
+            frameCount = frame.sequence - lastInputSequence
             droppedFrames &+= frameCount - 1
-            inputFPS = inputRate.record(
-                frameCount: frameCount,
-                at: frame.receivedAtNanoseconds
-            )
+        } else {
+            frameCount = frame.sequence
+            droppedFrames &+= frameCount - 1
         }
+        receivedFrameCount &+= frameCount
+        inputFPS = inputRate.record(
+            frameCount: frameCount,
+            at: frame.receivedAtNanoseconds
+        )
         lastInputSequence = frame.sequence
         decodeMilliseconds = Double(frame.decodeDurationNanoseconds) / 1_000_000
     }
@@ -380,6 +391,7 @@ final class FrameMetricsModel {
         completedAt: UInt64? = nil
     ) {
         lastError = message
+        endToEndMilliseconds = nil
         if let startedAt, let completedAt, completedAt >= startedAt {
             sendMilliseconds = Double(completedAt - startedAt) / 1_000_000
         }

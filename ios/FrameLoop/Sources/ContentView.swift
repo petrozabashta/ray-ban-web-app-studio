@@ -53,7 +53,7 @@ struct ContentView: View {
                     .scaledToFit()
                     .frame(maxHeight: 240)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityLabel("Последний кадр с камеры очков")
+                    .accessibilityLabel("Последнее обработанное изображение")
             } else {
                 ContentUnavailableView(
                     "Нет видеокадра",
@@ -63,8 +63,16 @@ struct ContentView: View {
                 .frame(maxHeight: 220)
             }
 
-            Text("Получено кадров: \(viewModel.receivedFrameCount)")
+            Text("Получено кадров: \(viewModel.frameMetrics.receivedFrameCount)")
+            #if DEBUG
             Text("Последняя подпись проверки: \(viewModel.lastSentLabel ?? "—")")
+            #endif
+            if let error = viewModel.frameMetrics.lastError {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .textSelection(.enabled)
+            }
 
             Button("Подключить приложение в Meta AI") {
                 Task { await viewModel.registerWithMetaAI() }
@@ -195,7 +203,7 @@ struct ContentView: View {
     private var metricsOverlay: some View {
         let metrics = viewModel.frameMetrics
         return VStack(alignment: .leading, spacing: 5) {
-            Text("Метрики обработки")
+            Text("Метрики frame pipeline")
                 .font(.caption.weight(.semibold))
             metric("Вход / обработка / send()", values: [
                 format(metrics.inputFPS),

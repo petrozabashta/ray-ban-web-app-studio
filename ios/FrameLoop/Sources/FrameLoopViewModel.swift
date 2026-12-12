@@ -9,7 +9,6 @@ import UIKit
 final class FrameLoopViewModel {
     private(set) var status = "Подключите приложение к Meta AI"
     private(set) var currentImage: UIImage?
-    private(set) var receivedFrameCount = 0
     private(set) var lastSentLabel: String?
     private(set) var isStarting = false
     var isShowingError = false
@@ -20,22 +19,24 @@ final class FrameLoopViewModel {
 
     private let wearables: (any WearablesInterface)?
     private var deviceSession: DeviceSession?
+    private var datSessionGeneration: UUID?
     private var camera: MWDATCamera.Camera?
     private var display: MWDATDisplay.Display?
+    private var datCameraSource: DATCameraSource?
+    private var datDisplaySink: DATDisplaySink?
+    private var datPipeline: FramePipeline?
     private var sessionToken: (any AnyListenerToken)?
     private var streamStateToken: (any AnyListenerToken)?
-    private var frameToken: (any AnyListenerToken)?
     private var streamErrorToken: (any AnyListenerToken)?
     private var displayStateToken: (any AnyListenerToken)?
-    private var pendingImage: UIImage?
     private var displayIsReady = false
     private var capabilitiesAreStarting = false
-    private var isSending = false
+    private var isPipelineStarting = false
+    private var hasObservedStreamingState = false
     private var isStopping = false
-    private var displaySendFailed = false
-    private var nextLabelNumber = 1
     private var simulatorPipeline: FramePipeline?
     private var simulatorSettings = FrameProcessingSettings(layout: .roi)
+    private var datSettings = FrameProcessingSettings(layout: .roi)
     private(set) var selectedVideoName: String?
     private(set) var zoom = 1.0
 
@@ -78,6 +79,10 @@ final class FrameLoopViewModel {
 
     func startDemo() {
         guard !isStarting, deviceSession == nil else { return }
+        guard !frameMetrics.isRunning else {
+            presentError("Сначала остановите текущий видеосимулятор.")
+            return
+        }
         guard let wearables else {
             presentError("DAT SDK не настроен.")
             return
@@ -86,10 +91,10 @@ final class FrameLoopViewModel {
         isStarting = true
         isStopping = false
         status = "Подключение к очкам…"
-        receivedFrameCount = 0
-        nextLabelNumber = 1
         lastSentLabel = nil
-        displaySendFailed = false
+        currentImage = nil
+        displayIsReady = false
+        hasObservedStreamingState = false
 
         do {
             let selector = AutoDeviceSelector(
@@ -98,6 +103,7 @@ final class FrameLoopViewModel {
             )
             let session = try wearables.createSession(deviceSelector: selector)
             deviceSession = session
+            datSessionGeneration = UUID()
             let stateToken = session.statePublisher.listen { [weak self] state in
                 Task { @MainActor [weak self] in
                     self?.handleSessionState(state, session: session)
@@ -115,6 +121,7 @@ final class FrameLoopViewModel {
         } catch {
             isStarting = false
             deviceSession = nil
+            datSessionGeneration = nil
             sessionToken = nil
             sessionTokenBag.clear()
             status = "Не удалось начать сессию"
@@ -126,10 +133,19 @@ final class FrameLoopViewModel {
         guard let deviceSession else { return }
         isStopping = true
         status = "Остановка сессии…"
-        deviceSession.stop()
+        let session = deviceSession
+        let pipeline = datPipeline
+        Task { @MainActor in
+            await pipeline?.stop()
+            session.stop()
+        }
     }
 
     func startVideoSimulator(url: URL) {
+        guard deviceSession == nil else {
+            presentError("Сначала остановите DAT-сессию.")
+            return
+        }
         guard !frameMetrics.isRunning else {
             presentError("Сначала остановите текущий видеосимулятор.")
             return
@@ -160,10 +176,18 @@ final class FrameLoopViewModel {
         let nextZoom = value.isFinite ? min(max(value, 1), 10) : 1
         zoom = nextZoom
         simulatorSettings.zoom = nextZoom
-        guard let simulatorPipeline, frameMetrics.isRunning else { return }
-        let settings = simulatorSettings
-        Task {
-            await simulatorPipeline.updateSettings(settings)
+        datSettings.zoom = nextZoom
+        if let simulatorPipeline, frameMetrics.isRunning {
+            let settings = simulatorSettings
+            Task {
+                await simulatorPipeline.updateSettings(settings)
+            }
+        }
+        if let datPipeline, frameMetrics.isRunning {
+            let settings = datSettings
+            Task {
+                await datPipeline.updateSettings(settings)
+            }
         }
     }
 
@@ -290,17 +314,24 @@ final class FrameLoopViewModel {
             }
             streamErrorToken = streamError
             streamError.store(in: sessionTokenBag)
-            let framesToken = camera.stream.videoFramePublisher.listen { [weak self] frame in
-                guard let image = frame.makeUIImage() else { return }
-                Task { @MainActor [weak self] in
-                    self?.receive(image, session: session)
+            guard let sessionGeneration = datSessionGeneration else { return }
+            let source = DATCameraSource(camera: camera)
+            let sink = DATDisplaySink(display: display) { [weak self] frame, label in
+                guard let self,
+                      self.datSessionGeneration == sessionGeneration,
+                      !self.isStopping
+                else {
+                    return
                 }
+                self.currentImage = frame.image
+                self.lastSentLabel = label
+                self.status = label.map { "send() завершён: \($0)" }
+                    ?? "send() завершён"
             }
-            frameToken = framesToken
-            framesToken.store(in: sessionTokenBag)
-
-            status = "Ожидание первого кадра…"
-            camera.stream.start()
+            datCameraSource = source
+            datDisplaySink = sink
+            status = "Ожидание запуска камеры и дисплея…"
+            startDATPipelineIfReady(in: session)
         } catch {
             guard deviceSession === session, !isStopping else { return }
             isStarting = false
@@ -309,13 +340,61 @@ final class FrameLoopViewModel {
         }
     }
 
+    private func startDATPipelineIfReady(in session: DeviceSession) {
+        guard deviceSession === session,
+              displayIsReady,
+              !isStopping,
+              !isPipelineStarting,
+              datPipeline == nil,
+              let source = datCameraSource,
+              let sink = datDisplaySink
+        else {
+            return
+        }
+
+        isPipelineStarting = true
+        datSettings.zoom = zoom
+        let pipeline = FramePipeline(
+            sink: sink,
+            metrics: frameMetrics,
+            settings: datSettings
+        )
+        datPipeline = pipeline
+        Task { @MainActor [weak self] in
+            do {
+                try await pipeline.start(source: source)
+                guard let self,
+                      self.deviceSession === session,
+                      self.datPipeline === pipeline,
+                      !self.isStopping
+                else {
+                    await pipeline.stop()
+                    return
+                }
+                self.isPipelineStarting = false
+            } catch {
+                guard let self, self.deviceSession === session else { return }
+                self.isPipelineStarting = false
+                self.isStarting = false
+                self.status = "Не удалось начать обработку кадров"
+                self.presentError(error.localizedDescription)
+                self.stopDATPipeline()
+            }
+        }
+    }
+
     private func handleStreamState(_ state: StreamState, session: DeviceSession) {
         guard deviceSession === session, !isStopping else { return }
         if state == .streaming {
+            hasObservedStreamingState = true
             isStarting = false
             status = "Получение кадров с очков…"
-        } else if state == .stopped {
+        } else if state == .stopped, hasObservedStreamingState {
             status = "Поток камеры остановлен"
+            isStarting = false
+            hasObservedStreamingState = false
+            presentError("Поток камеры DAT остановлен.")
+            stopDATPipeline()
         }
     }
 
@@ -324,11 +403,18 @@ final class FrameLoopViewModel {
         switch state {
         case .started:
             displayIsReady = true
-            status = "Дисплей подключён; ожидание кадров…"
-            sendPendingFrameIfPossible()
+            status = "Дисплей подключён; запускаю pipeline…"
+            startDATPipelineIfReady(in: session)
         case .stopped:
             displayIsReady = false
             status = "Дисплей остановлен"
+            if !isStopping {
+                isStarting = false
+                if datPipeline != nil {
+                    presentError("Дисплей очков остановлен.")
+                    stopDATPipeline()
+                }
+            }
         case .starting, .stopping:
             break
         @unknown default:
@@ -336,76 +422,36 @@ final class FrameLoopViewModel {
         }
     }
 
-    private func receive(_ image: UIImage, session: DeviceSession) {
-        guard deviceSession === session, !isStopping else { return }
-        currentImage = image
-        receivedFrameCount += 1
-        pendingImage = image
-        sendPendingFrameIfPossible()
-    }
-
-    private func sendPendingFrameIfPossible() {
-        guard displayIsReady,
-              !displaySendFailed,
-              !isStopping,
-              !isSending,
-              let image = pendingImage,
-              let display,
-              let session = deviceSession
-        else {
-            return
-        }
-
-        pendingImage = nil
-        isSending = true
-        let label = "test\(nextLabelNumber)"
-        let view = MWDATDisplay.FlexBox(direction: .column, spacing: 8) {
-            MWDATDisplay.Image(image: image, sizePreset: .fill, cornerRadius: .none)
-            MWDATDisplay.Text(label, style: .heading)
-        }
-
-        Task { @MainActor in
-            defer {
-                if deviceSession === session {
-                    isSending = false
-                    sendPendingFrameIfPossible()
-                }
-            }
-
-            do {
-                try await display.send(view)
-                guard deviceSession === session, !isStopping else { return }
-                lastSentLabel = label
-                nextLabelNumber += 1
-                status = "На дисплее: \(label)"
-            } catch {
-                guard deviceSession === session, !isStopping else { return }
-                pendingImage = nil
-                displaySendFailed = true
-                status = "Не удалось отправить кадр"
-                presentError(error.localizedDescription)
-            }
+    private func stopDATPipeline() {
+        let pipeline = datPipeline
+        datPipeline = nil
+        datCameraSource = nil
+        datDisplaySink = nil
+        isPipelineStarting = false
+        guard let pipeline else { return }
+        Task {
+            await pipeline.stop()
         }
     }
 
     private func finishSession() {
+        stopDATPipeline()
         sessionToken = nil
         streamStateToken = nil
-        frameToken = nil
         streamErrorToken = nil
         displayStateToken = nil
         sessionTokenBag.clear()
         deviceSession = nil
+        datSessionGeneration = nil
         camera = nil
         display = nil
         currentImage = nil
-        pendingImage = nil
         displayIsReady = false
         capabilitiesAreStarting = false
+        isPipelineStarting = false
+        hasObservedStreamingState = false
         isStarting = false
-        isSending = false
         isStopping = false
-        displaySendFailed = false
         status = "Сессия остановлена"
     }
 

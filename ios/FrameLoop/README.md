@@ -28,7 +28,7 @@ The DAT PoC requests a `720×1280` raw stream at 15 FPS. Its display updates are
 - Camera/video processing and display payloads stay in app memory; the app does not save frames or send them to a custom server.
 - The simulator reads only a video file explicitly selected by the user. It is labelled `DEMO / MOCK` and does not emulate DAT connectivity.
 - DAT telemetry opt-out is enabled in `Info.plist`. The app adds no analytics.
-- DAT camera/display remain the original PoC path; they are not yet wired to the new `FramePipeline`. The simulator uses Core Image crop, Lanczos scaling, and light sharpening; these operations interpolate existing pixels and do not add sensor detail.
+- DAT camera/display and the video-file simulator share the same bounded `FramePipeline`. The image path uses Core Image ROI crop, Lanczos scaling, and light sharpening; these operations interpolate existing pixels and do not add sensor detail.
 - This is a developer-preview prototype, not an App Store release.
 - Physical glasses and an iPhone are required to validate the camera-to-display loop. The repository's Windows environment cannot build or run this Xcode project.
 - Display API throughput, actual displayed frame rate, and latency are not guaranteed or measured here. Each display update replaces the full view.
