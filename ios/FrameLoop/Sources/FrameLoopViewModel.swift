@@ -35,7 +35,9 @@ final class FrameLoopViewModel {
     private var displaySendFailed = false
     private var nextLabelNumber = 1
     private var simulatorPipeline: FramePipeline?
+    private var simulatorSettings = FrameProcessingSettings(layout: .roi)
     private(set) var selectedVideoName: String?
+    private(set) var zoom = 1.0
 
     init() {
         do {
@@ -139,7 +141,7 @@ final class FrameLoopViewModel {
         let pipeline = FramePipeline(
             sink: sink,
             metrics: frameMetrics,
-            settings: FrameProcessingSettings(layout: .roi)
+            settings: simulatorSettings
         )
         simulatorPipeline = pipeline
 
@@ -151,6 +153,17 @@ final class FrameLoopViewModel {
                 frameMetrics.recordSourceFailure(error.localizedDescription)
                 presentError(error.localizedDescription)
             }
+        }
+    }
+
+    func setZoom(_ value: Double) {
+        let nextZoom = value.isFinite ? min(max(value, 1), 10) : 1
+        zoom = nextZoom
+        simulatorSettings.zoom = nextZoom
+        guard let simulatorPipeline, frameMetrics.isRunning else { return }
+        let settings = simulatorSettings
+        Task {
+            await simulatorPipeline.updateSettings(settings)
         }
     }
 

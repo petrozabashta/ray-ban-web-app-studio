@@ -17,7 +17,7 @@ Native iOS proof of concept for Meta Wearables Device Access Toolkit (DAT), with
 3. Keep the `glassesframeloop` callback scheme in the app target and configure the same callback for your Developer Mode integration.
 4. Install Device Access Toolkit on the display glasses from the Meta AI app.
 5. Launch the app. No camera, microphone, or sensor permission is requested at launch.
-6. To test without glasses, tap **Выбрать видео** in the simulator section. The selected local video is decoded into a latest-frame pipeline and rendered in a `600×600` preview.
+6. To test without glasses, tap **Выбрать видео** in the simulator section. The selected local video is decoded into a latest-frame pipeline and rendered in a `600×600` preview. Use the slider or pinch gesture for a 1–10× ROI zoom.
 7. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
 8. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
 
@@ -28,7 +28,7 @@ The DAT PoC requests a `720×1280` raw stream at 15 FPS. Its display updates are
 - Camera/video processing and display payloads stay in app memory; the app does not save frames or send them to a custom server.
 - The simulator reads only a video file explicitly selected by the user. It is labelled `DEMO / MOCK` and does not emulate DAT connectivity.
 - DAT telemetry opt-out is enabled in `Info.plist`. The app adds no analytics.
-- DAT camera/display remain the original PoC path; they are not yet wired to the new `FramePipeline`. The simulator uses a passthrough enhancer, so it does not add image detail.
+- DAT camera/display remain the original PoC path; they are not yet wired to the new `FramePipeline`. The simulator uses Core Image crop, Lanczos scaling, and light sharpening; these operations interpolate existing pixels and do not add sensor detail.
 - This is a developer-preview prototype, not an App Store release.
 - Physical glasses and an iPhone are required to validate the camera-to-display loop. The repository's Windows environment cannot build or run this Xcode project.
 - Display API throughput, actual displayed frame rate, and latency are not guaranteed or measured here. Each display update replaces the full view.

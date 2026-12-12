@@ -2,6 +2,7 @@ import CoreImage
 import CoreVideo
 import FrameLoopCore
 import ImageIO
+import Metal
 import Observation
 import UIKit
 
@@ -20,7 +21,7 @@ enum SourceEvent: Sendable {
 
 struct EnhancedFrame: @unchecked Sendable {
     let source: CapturedFrame
-    let pixelBuffer: CVPixelBuffer
+    let image: CGImage
     let enhancementDurationNanoseconds: UInt64
 }
 
@@ -33,14 +34,14 @@ struct DisplayFrame: @unchecked Sendable {
     let adaptationDurationNanoseconds: UInt64
 }
 
-enum EnhancementMode: String, CaseIterable, Sendable {
+enum EnhancementMode: String, CaseIterable, Sendable, Equatable {
     case live
     case balanced
     case quality
     case automatic
 }
 
-enum DisplayLayout: String, CaseIterable, Sendable {
+enum DisplayLayout: String, CaseIterable, Sendable, Equatable {
     case fullFrame
     case roi
     case pictureInPicture
@@ -53,6 +54,7 @@ struct FrameProcessingSettings: Sendable {
     var layout: DisplayLayout = .fullFrame
     var brightness: Double = 0
     var contrast: Double = 1
+    var sharpening: Double = 0.35
     var minimumSendIntervalNanoseconds: UInt64 = 100_000_000
 }
 
@@ -70,6 +72,28 @@ enum FramePipelineError: LocalizedError {
         case .sinkNotRunning:
             return "Приёмник изображения не запущен."
         }
+    }
+}
+
+private enum FrameImageGeometry {
+    static func orientedImage(
+        from pixelBuffer: CVPixelBuffer,
+        orientation: FrameOrientation
+    ) -> CIImage {
+        let imageOrientation: CGImagePropertyOrientation = switch orientation {
+        case .up: .up
+        case .right: .right
+        case .down: .down
+        case .left: .left
+        }
+        let image = CIImage(cvPixelBuffer: pixelBuffer).oriented(imageOrientation)
+        let extent = image.extent.integral
+        return image.transformed(
+            by: CGAffineTransform(
+                translationX: -extent.minX,
+                y: -extent.minY
+            )
+        )
     }
 }
 
@@ -98,54 +122,28 @@ protocol GlassesDisplaySink: Sendable {
     func stop() async
 }
 
-struct PassthroughFrameEnhancer: FrameEnhancer {
+final class CoreImageFrameEnhancer: FrameEnhancer, @unchecked Sendable {
+    private let context = Self.makeContext()
+
     func enhance(
         _ frame: CapturedFrame,
         settings: FrameProcessingSettings
     ) throws -> EnhancedFrame {
-        EnhancedFrame(
-            source: frame,
-            pixelBuffer: frame.pixelBuffer,
-            enhancementDurationNanoseconds: 0
+        let startedAt = DispatchTime.now().uptimeNanoseconds
+        var image = FrameImageGeometry.orientedImage(
+            from: frame.pixelBuffer,
+            orientation: frame.orientation
         )
-    }
-}
-
-final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
-    private let context = CIContext()
-
-    func adapt(
-        _ frame: EnhancedFrame,
-        settings: FrameProcessingSettings
-    ) throws -> DisplayFrame {
-        let start = DispatchTime.now().uptimeNanoseconds
-        let source = frame.source
-        var image = CIImage(cvPixelBuffer: frame.pixelBuffer)
-            .oriented(Self.imageOrientation(for: source.orientation))
-
-        let initialExtent = image.extent.integral
-        guard initialExtent.width.isFinite,
-              initialExtent.height.isFinite,
-              initialExtent.width > 0,
-              initialExtent.height > 0
+        let extent = image.extent.integral
+        guard extent.width.isFinite,
+              extent.height.isFinite,
+              extent.width > 0,
+              extent.height > 0
         else {
             throw FramePipelineError.invalidPixelBuffer
         }
-        image = image.transformed(
-            by: CGAffineTransform(
-                translationX: -initialExtent.minX,
-                y: -initialExtent.minY
-            )
-        )
 
-        let targetSide = CGFloat(DisplayGeometry.displaySize.width)
-        let targetRect = CGRect(x: 0, y: 0, width: targetSide, height: targetSide)
-
-        switch settings.layout {
-        case .fullFrame:
-            image = Self.aspectFit(image, into: targetRect)
-        case .roi, .pictureInPicture:
-            let extent = image.extent.integral
+        if settings.layout != .fullFrame {
             guard let crop = DisplayGeometry.squareCrop(
                 source: PixelSize(width: Int(extent.width), height: Int(extent.height)),
                 zoom: settings.zoom,
@@ -159,14 +157,86 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
                 width: CGFloat(crop.width),
                 height: CGFloat(crop.height)
             )
-            image = Self.aspectFill(image.cropped(to: cropRect), into: targetRect)
+            image = image.cropped(to: cropRect)
         }
 
+        if settings.mode == .balanced {
+            image = image.applyingFilter(
+                "CINoiseReduction",
+                parameters: [
+                    "inputNoiseLevel": 0.02,
+                    "inputSharpness": 0.4,
+                ]
+            )
+        }
+
+        let intensity = settings.sharpening.isFinite
+            ? min(max(settings.sharpening, 0), 1)
+            : 0.35
+        if intensity > 0 {
+            image = image.applyingFilter(
+                "CIUnsharpMask",
+                parameters: [
+                    "inputRadius": 1.5,
+                    "inputIntensity": intensity,
+                ]
+            )
+        }
+
+        let renderRect = image.extent.integral
+        guard renderRect.width > 0,
+              renderRect.height > 0,
+              let cgImage = context.createCGImage(image, from: renderRect)
+        else {
+            throw FramePipelineError.renderingFailed
+        }
+
+        return EnhancedFrame(
+            source: frame,
+            image: cgImage,
+            enhancementDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - startedAt
+        )
+    }
+
+    static func makeContext() -> CIContext {
+        if let device = MTLCreateSystemDefaultDevice() {
+            return CIContext(mtlDevice: device)
+        }
+        return CIContext()
+    }
+}
+
+final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
+    private let context = CoreImageFrameEnhancer.makeContext()
+
+    func adapt(
+        _ frame: EnhancedFrame,
+        settings: FrameProcessingSettings
+    ) throws -> DisplayFrame {
+        let start = DispatchTime.now().uptimeNanoseconds
+        let source = frame.source
+        var image = CIImage(cgImage: frame.image)
+        let targetSide = CGFloat(DisplayGeometry.displaySize.width)
+        let targetRect = CGRect(x: 0, y: 0, width: targetSide, height: targetSide)
+
+        switch settings.layout {
+        case .fullFrame:
+            image = Self.aspectFit(image, into: targetRect)
+        case .roi, .pictureInPicture:
+            image = Self.aspectFill(image, into: targetRect)
+        }
+
+        let brightness = settings.brightness.isFinite
+            ? min(max(settings.brightness, -1), 1)
+            : 0
+        let contrast = settings.contrast.isFinite
+            ? min(max(settings.contrast, 0), 4)
+            : 1
         image = image.applyingFilter(
             "CIColorControls",
             parameters: [
-                kCIInputBrightnessKey: settings.brightness,
-                kCIInputContrastKey: settings.contrast,
+                kCIInputBrightnessKey: brightness,
+                kCIInputContrastKey: contrast,
                 kCIInputSaturationKey: 1.0,
             ]
         )
@@ -187,33 +257,31 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
         )
     }
 
-    private static func imageOrientation(
-        for orientation: FrameOrientation
-    ) -> CGImagePropertyOrientation {
-        return switch orientation {
-        case .up: .up
-        case .right: .right
-        case .down: .down
-        case .left: .left
-        }
-    }
-
     private static func aspectFit(_ image: CIImage, into target: CGRect) -> CIImage {
         let extent = image.extent
         let scale = min(target.width / extent.width, target.height / extent.height)
-        return center(
-            image.transformed(by: CGAffineTransform(scaleX: scale, y: scale)),
-            in: target
-        )
+        return scaleWithLanczos(image, scale: scale, into: target)
     }
 
     private static func aspectFill(_ image: CIImage, into target: CGRect) -> CIImage {
         let extent = image.extent
         let scale = max(target.width / extent.width, target.height / extent.height)
-        return center(
-            image.transformed(by: CGAffineTransform(scaleX: scale, y: scale)),
-            in: target
+        return scaleWithLanczos(image, scale: scale, into: target)
+    }
+
+    private static func scaleWithLanczos(
+        _ image: CIImage,
+        scale: CGFloat,
+        into target: CGRect
+    ) -> CIImage {
+        let scaledImage = image.applyingFilter(
+            "CILanczosScaleTransform",
+            parameters: [
+                "inputScale": scale,
+                "inputAspectRatio": 1.0,
+            ]
         )
+        return center(scaledImage, in: target)
     }
 
     private static func center(_ image: CIImage, in target: CGRect) -> CIImage {
@@ -492,7 +560,7 @@ actor FramePipeline {
         sink: any GlassesDisplaySink,
         metrics: FrameMetricsModel,
         settings: FrameProcessingSettings = FrameProcessingSettings(),
-        enhancer: any FrameEnhancer = PassthroughFrameEnhancer(),
+        enhancer: any FrameEnhancer = CoreImageFrameEnhancer(),
         adapter: any DisplayAdapter = CoreImageDisplayAdapter()
     ) {
         self.enhancer = enhancer

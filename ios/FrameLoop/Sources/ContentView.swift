@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @Bindable var viewModel: FrameLoopViewModel
+    @State private var pinchStartZoom = 1.0
+    @State private var isPinching = false
 
     var body: some View {
         NavigationStack {
@@ -116,6 +118,23 @@ struct ContentView: View {
                 }
             }
 
+            HStack(spacing: 10) {
+                Text("Zoom")
+                    .accessibilityHidden(true)
+                Slider(
+                    value: Binding(
+                        get: { viewModel.zoom },
+                        set: { viewModel.setZoom($0) }
+                    ),
+                    in: 1...10
+                )
+                .accessibilityLabel("Цифровое увеличение")
+                .accessibilityValue("\(viewModel.zoom.formatted(.number.precision(.fractionLength(1))))×")
+                Text("\(viewModel.zoom.formatted(.number.precision(.fractionLength(1))))×")
+                    .monospacedDigit()
+                    .frame(minWidth: 42, alignment: .trailing)
+            }
+
             displayPreview
             metricsOverlay
 
@@ -156,6 +175,20 @@ struct ContentView: View {
                     .stroke(.white.opacity(0.25), lineWidth: 1)
             }
             .accessibilityLabel("Предпросмотр квадратного дисплея 600 на 600")
+            .gesture(
+                MagnificationGesture()
+                    .onChanged { scale in
+                        if !isPinching {
+                            pinchStartZoom = viewModel.zoom
+                            isPinching = true
+                        }
+                        viewModel.setZoom(pinchStartZoom * Double(scale))
+                    }
+                    .onEnded { _ in
+                        isPinching = false
+                        pinchStartZoom = viewModel.zoom
+                    }
+            )
         }
     }
 
