@@ -24,6 +24,8 @@ jobs:
           node-version: 22
       - name: Validate String Catalog
         run: node ios/tools/check-localizations.mjs
+      - name: Validate Core ML converter syntax
+        run: python3 -c "import ast; from pathlib import Path; ast.parse(Path('ios/tools/convert_model.py').read_text(encoding='utf-8'))"
 
   core-tests:
     runs-on: macos-latest
