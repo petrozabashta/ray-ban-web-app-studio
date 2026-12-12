@@ -673,6 +673,70 @@
         }
       }
     },
+    "App returned to foreground. Tap Start to reconnect.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App returned to foreground. Tap Start to reconnect."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложение снова активно. Нажмите «Начать», чтобы подключиться."
+          }
+        }
+      }
+    },
+    "Camera access is unavailable during automatic reconnect. Tap Start to try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camera access is unavailable during automatic reconnect. Tap Start to try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет доступа к камере для автоподключения. Нажмите «Начать» и повторите попытку."
+          }
+        }
+      }
+    },
+    "Connection lost; retrying…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection lost; retrying…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связь потеряна; повторное подключение…"
+          }
+        }
+      }
+    },
+    "Reconnect attempts exhausted. Tap Start to try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnect attempts exhausted. Tap Start to try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Попытки подключения закончились. Нажмите «Начать», чтобы повторить."
+          }
+        }
+      }
+    },
     "Connecting glasses controls…": {
       "localizations": {
         "en": {

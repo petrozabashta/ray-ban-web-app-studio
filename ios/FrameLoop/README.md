@@ -23,8 +23,9 @@ Native iOS proof of concept for Meta Wearables Device Access Toolkit (DAT), with
 9. **Reading mode** runs local Vision OCR for supported English, German, and Russian text, then sends a high-contrast white-on-black `600×600` text view. The recognized text is not stored.
 10. Display options include indoor/outdoor/high-contrast presets, optional monochrome and light edges on black, adjustable edge boost, and skipping nearly unchanged frames. A stable scene reduces enhancement to one frame in five; low battery/thermal pressure also lowers enhancement mode. These are local processing behaviors, not a guarantee of sunlight readability or physical display refresh.
 11. DAT Inputs is beta and available only in development/beta release channels. When active, navigation up/down changes zoom, left/right cycles enhancement modes, and Select freezes the best frame. Phone controls remain available if Inputs is unavailable; no separate input permission prompt is requested.
-12. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
-13. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
+12. An unexpected DAT disconnect triggers up to five reconnect attempts with 1, 2, 4, 8, and 16 second delays. Backgrounding stops the session and cancels retries; tap Start after returning to resume. Failed permission/capability setup does not retry automatically.
+13. For the DAT proof of concept, tap **Connect app in Meta AI** and finish registration. Then tap **Начать DAT-тест camera → display**. If camera permission has not been granted, the app requests it through Meta AI after the explicit start action.
+14. Keep the DAT app in the foreground. Stop the test from the phone before leaving it.
 
 The DAT PoC requests a `720×1280` raw stream at 15 FPS. Its display updates are serialized, and newer source frames replace the single pending frame. The simulator also uses a one-frame newest buffer and a serialized, paced sink. Metrics report send-call completion; they do not claim that a frame was physically shown.
 

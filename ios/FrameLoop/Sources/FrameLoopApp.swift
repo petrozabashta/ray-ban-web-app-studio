@@ -16,6 +16,8 @@ struct FrameLoopApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background {
                         viewModel.stopForBackground()
+                    } else if phase == .active {
+                        viewModel.resumeFromForeground()
                     }
                 }
         }
