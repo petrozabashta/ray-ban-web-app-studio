@@ -16,8 +16,8 @@
 ## 1. Получить IPA из GitHub Actions
 
 1. Откройте репозиторий проекта на GitHub и перейдите в **Actions**.
-2. Выберите workflow **Build Unsigned iOS IPA**. Если доступен запуск вручную, выберите ветку `ci/ios-build` и нажмите **Run workflow**. Если у вас нет права запускать workflow, попросите владельца репозитория запустить его; не используйте локально собранные или неизвестные IPA.
-3. Откройте самый новый запуск. Продолжайте только когда зелёные jobs `core-tests`, `ios-simulator`, `windows-ipa-config` и `unsigned-ipa`.
+2. Workflow автоматически запускается при каждом push в `ci/ios-build` и при теге `vX.Y.Z`. Откройте наиболее свежий запуск **Build Unsigned iOS IPA** в Actions. Ручной запуск `workflow_dispatch` доступен, когда файл workflow находится в default branch; в этой работе default branch не изменяется. Если свежего запуска нет, попросите владельца репозитория запустить workflow или проверить его доступность; не используйте локально собранные или неизвестные IPA.
+3. Откройте запуск, соответствующий нужному commit. Продолжайте только когда зелёные jobs `core-tests`, `ios-simulator`, `windows-ipa-config` и `unsigned-ipa`.
 4. Внизу страницы запуска скачайте artifact `GlassesZoom-unsigned-ipa` и извлеките из скачанного ZIP файл `GlassesZoom-unsigned.ipa`.
 5. Сравните SHA-256 файла с хэшем, выведенным job `unsigned-ipa`. В PowerShell:
 

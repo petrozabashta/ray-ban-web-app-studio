@@ -3,6 +3,8 @@ name: Build Unsigned iOS IPA
 on:
   workflow_dispatch:
   push:
+    branches:
+      - ci/ios-build
     tags:
       - 'v*'
 
