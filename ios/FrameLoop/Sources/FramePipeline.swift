@@ -119,7 +119,7 @@ protocol GlassesDisplaySink: Sendable {
 }
 
 final class CoreImageFrameEnhancer: FrameEnhancer, @unchecked Sendable {
-    private let context = Self.makeContext()
+    private let context = CoreImageFrameEnhancer.makeContext()
 
     func enhance(
         _ frame: CapturedFrame,
