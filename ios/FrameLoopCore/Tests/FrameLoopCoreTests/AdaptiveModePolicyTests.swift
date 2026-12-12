@@ -29,9 +29,19 @@ final class AdaptiveModePolicyTests: XCTestCase {
     func testRequestedModeReturnsWhenDevicePressureClears() {
         let mode = AdaptiveModePolicy.effectiveMode(
             requested: .quality,
+            qualityModelAvailable: true,
             load: DeviceLoad(thermalLevel: .nominal, batteryPercent: 60, processingFPS: 24)
         )
 
         XCTAssertEqual(mode, .quality)
+    }
+
+    func testQualityFallsBackToBalancedWhenModelIsUnavailable() {
+        let mode = AdaptiveModePolicy.effectiveMode(
+            requested: .quality,
+            load: DeviceLoad(thermalLevel: .nominal, batteryPercent: 60, processingFPS: 24)
+        )
+
+        XCTAssertEqual(mode, .balanced)
     }
 }

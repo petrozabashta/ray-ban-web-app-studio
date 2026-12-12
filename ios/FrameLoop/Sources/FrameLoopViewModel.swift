@@ -292,6 +292,7 @@ final class FrameLoopViewModel {
         let batteryPercent = battery >= 0 ? Double(battery * 100) : nil
         let effectiveMode = AdaptiveModePolicy.effectiveMode(
             requested: enhancementMode,
+            qualityModelAvailable: false,
             load: DeviceLoad(
                 thermalLevel: thermalLevel,
                 batteryPercent: batteryPercent,
@@ -309,7 +310,7 @@ final class FrameLoopViewModel {
         frameMetrics.updateEffectiveMode(
             effectiveMode,
             throttled: isThrottled,
-            qualityFallback: enhancementMode == .quality
+            qualityFallback: enhancementMode == .quality && effectiveMode == .balanced
         )
         updateRunningPipelines()
     }

@@ -31,6 +31,7 @@ public struct DeviceLoad: Sendable {
 public enum AdaptiveModePolicy {
     public static func effectiveMode(
         requested: EnhancementMode,
+        qualityModelAvailable: Bool = false,
         load: DeviceLoad
     ) -> EnhancementMode {
         let constrainedThermalState = load.thermalLevel == .serious || load.thermalLevel == .critical
@@ -38,6 +39,7 @@ public enum AdaptiveModePolicy {
         let lowFPS = load.processingFPS.map { $0.isFinite && $0 > 0 && $0 < 12 } ?? false
 
         guard !constrainedThermalState, !lowBattery, !lowFPS else { return .live }
+        if requested == .quality, !qualityModelAvailable { return .balanced }
         return requested == .automatic ? .balanced : requested
     }
 }

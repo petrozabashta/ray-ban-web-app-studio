@@ -1393,18 +1393,18 @@
         }
       }
     },
-    "Core ML-модель не подключена; Quality использует Core Image fallback.": {
+    "Core ML-модель не подключена; используется режим Balanced.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No Core ML model is configured; Quality uses the Core Image fallback."
+            "value": "No Core ML model is bundled; Balanced mode is active."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Core ML-модель не подключена; Quality использует Core Image fallback."
+            "value": "Core ML-модель не подключена; используется режим Balanced."
           }
         }
       }

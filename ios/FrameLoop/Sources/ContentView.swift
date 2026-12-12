@@ -210,7 +210,7 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
             if viewModel.frameMetrics.qualityFallbackActive {
-                Text("Core ML-модель не подключена; Quality использует Core Image fallback.")
+                Text("Core ML-модель не подключена; используется режим Balanced.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
