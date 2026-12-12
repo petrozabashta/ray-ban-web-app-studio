@@ -18,6 +18,7 @@ final class FrameLoopViewModel {
     let simulatorDisplayState = SimulatorDisplayState()
     var isVideoImporterPresented = false
     var showsMetrics = true
+    private(set) var isDetectingAutoROI = false
 
     private let wearables: (any WearablesInterface)?
     private var deviceSession: DeviceSession?
@@ -43,6 +44,7 @@ final class FrameLoopViewModel {
     private(set) var zoom = 1.0
     private(set) var enhancementMode: EnhancementMode = .live
     private(set) var displayLayout: DisplayLayout = .roi
+    private(set) var roiCenter = FrameLoopCore.NormalizedPoint.center
     private(set) var brightness = 0.0
     private(set) var contrast = 1.0
     private(set) var sendIntervalMilliseconds = 100.0
@@ -200,6 +202,44 @@ final class FrameLoopViewModel {
         simulatorSettings.layout = layout
         datSettings.layout = layout
         updateRunningPipelines()
+    }
+
+    func setROICenter(_ point: FrameLoopCore.NormalizedPoint) {
+        guard point.x.isFinite, point.y.isFinite else { return }
+        let nextPoint = FrameLoopCore.NormalizedPoint(
+            x: min(max(point.x, 0), 1),
+            y: min(max(point.y, 0), 1)
+        )
+        roiCenter = nextPoint
+        simulatorSettings.roiCenter = nextPoint
+        datSettings.roiCenter = nextPoint
+        updateRunningPipelines()
+    }
+
+    func autoSelectROI() {
+        guard !isDetectingAutoROI else { return }
+        guard let frame = frameMetrics.latestCapturedFrame else {
+            presentError(String(localized: "No recent frame is available for Auto ROI."))
+            return
+        }
+
+        isDetectingAutoROI = true
+        Task { @MainActor in
+            defer { isDetectingAutoROI = false }
+            do {
+                let center = try await Task.detached(priority: .userInitiated) {
+                    try AutoROIDetector.center(for: frame)
+                }.value
+                guard let center else {
+                    presentError(String(localized: "No face or readable text was found."))
+                    return
+                }
+                setROICenter(center)
+                setDisplayLayout(.roi)
+            } catch {
+                presentError(error.localizedDescription)
+            }
+        }
     }
 
     func setBrightness(_ value: Double) {

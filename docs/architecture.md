@@ -11,6 +11,7 @@
 - `BalancedFrameEnhancer` выполняет translational registration через Vision, ограничивает компенсацию сдвига 32 пикселями и усредняет максимум три выровненных резких кадра. Кадр с edge-energy менее 55% от лучшего в текущем окне не попадает в temporal fusion. Это temporal denoising/stabilization, а не sub-pixel super-resolution: новых деталей или разрешения оно не обещает.
 - `CoreImageDisplayAdapter` использует Lanczos для подготовки `600×600` результата, тоновую коррекцию и чёрный фон. `SimulatorDisplaySink` отображает последний результат локально; `DATDisplaySink` передаёт изображение через документированный `Display.send()`.
 - Режимы обработки и вывода, zoom, яркость/контраст и минимальный интервал отправки можно менять во время работы. PiP содержит уменьшенную карту исходного кадра с текущей ROI.
+- Auto ROI запускает локальные Vision face-rectangle и text-recognition requests только после нажатия кнопки; центр наиболее уверенного/крупного найденного лица или текстовой области переносится в crop pipeline. Исходный последний кадр хранится только в памяти.
 - `AdaptiveModePolicy` переводит запрос в Live при thermal serious/critical, заряде ≤20% или processing FPS ниже 12; Auto при штатной нагрузке использует Balanced. Quality без модели также становится Balanced.
 - `FrameLoopViewModel` управляет DAT `DeviceSession`, запросом permission через Meta AI и готовностью display; pipeline запускается только после состояния display `.started`. `testN` подпись существует только в Debug build.
 

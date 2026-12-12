@@ -116,6 +116,18 @@ final class FrameLoopTests: XCTestCase {
         XCTAssertFalse(metrics.hasBenchmarkMeasurements)
     }
 
+    func testAutoROIDetectorReturnsNoCandidateForBlankFrame() throws {
+        let frame = CapturedFrame(
+            pixelBuffer: try makePixelBuffer(width: 160, height: 120),
+            sequence: 1,
+            receivedAtNanoseconds: 1,
+            decodeDurationNanoseconds: 0,
+            orientation: .up
+        )
+
+        XCTAssertNil(try AutoROIDetector.center(for: frame))
+    }
+
     private func makePixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
         var pixelBuffer: CVPixelBuffer?
         let attributes = [

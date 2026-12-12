@@ -101,6 +101,53 @@ private enum FrameImageGeometry {
     }
 }
 
+enum AutoROIDetector {
+    static func center(for frame: CapturedFrame) throws -> FrameLoopCore.NormalizedPoint? {
+        let image = FrameImageGeometry.orientedImage(
+            from: frame.pixelBuffer,
+            orientation: frame.orientation
+        )
+        let extent = image.extent.integral
+        guard extent.width > 0,
+              extent.height > 0,
+              let cgImage = CoreImageFrameEnhancer.makeContext().createCGImage(image, from: extent)
+        else {
+            throw FramePipelineError.invalidPixelBuffer
+        }
+
+        let faceRequest = VNDetectFaceRectanglesRequest()
+        let textRequest = VNRecognizeTextRequest()
+        textRequest.recognitionLevel = .accurate
+        textRequest.usesLanguageCorrection = false
+        let supportedLanguages = try textRequest.supportedRecognitionLanguages()
+        let preferredLanguages = ["en-US", "de-DE", "ru-RU"].filter {
+            supportedLanguages.contains($0)
+        }
+        if !preferredLanguages.isEmpty {
+            textRequest.recognitionLanguages = preferredLanguages
+        }
+        try VNImageRequestHandler(cgImage: cgImage).perform([faceRequest, textRequest])
+
+        var candidates: [(box: CGRect, score: Double)] = []
+        for face in faceRequest.results ?? [] {
+            let box = face.boundingBox
+            candidates.append((box, Double(face.confidence) * box.width * box.height * 2))
+        }
+        for text in textRequest.results ?? [] {
+            guard let recognition = text.topCandidates(1).first else { continue }
+            let box = text.boundingBox
+            candidates.append((box, Double(recognition.confidence) * box.width * box.height))
+        }
+        guard let best = candidates.max(by: { $0.score < $1.score }) else {
+            return nil
+        }
+        return FrameLoopCore.NormalizedPoint(
+            x: min(max(best.box.midX, 0), 1),
+            y: min(max(best.box.midY, 0), 1)
+        )
+    }
+}
+
 protocol GlassesSource: Sendable {
     func start() async throws -> AsyncStream<SourceEvent>
     func stop() async
@@ -984,6 +1031,7 @@ final class FrameMetricsModel {
     private(set) var thermalState = "—"
     private(set) var batteryPercent: Int?
     private(set) var lastError: String?
+    private(set) var latestCapturedFrame: CapturedFrame?
 
     private var inputRate = FrameRateMeter()
     private var processingRate = FrameRateMeter()
@@ -1060,6 +1108,7 @@ final class FrameMetricsModel {
         qualityFallbackMessage = nil
         droppedFrames = 0
         receivedFrameCount = 0
+        latestCapturedFrame = nil
         lastError = nil
         status = String(localized: "Запуск…")
         isRunning = false
@@ -1076,6 +1125,7 @@ final class FrameMetricsModel {
             droppedFrames &+= frameCount - 1
         }
         receivedFrameCount &+= frameCount
+        latestCapturedFrame = frame
         inputFPS = inputRate.record(
             frameCount: frameCount,
             at: frame.receivedAtNanoseconds

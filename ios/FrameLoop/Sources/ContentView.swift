@@ -197,6 +197,15 @@ struct ContentView: View {
 
     private var settingsControls: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Button("Auto ROI") {
+                viewModel.autoSelectROI()
+            }
+            .buttonStyle(.bordered)
+            .disabled(
+                viewModel.isDetectingAutoROI
+                    || viewModel.frameMetrics.latestCapturedFrame == nil
+            )
+
             Picker(
                 "Режим обработки",
                 selection: Binding(

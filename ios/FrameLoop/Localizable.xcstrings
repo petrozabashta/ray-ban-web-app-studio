@@ -433,6 +433,54 @@
         }
       }
     },
+    "Auto ROI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto ROI"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Авто-ROI"
+          }
+        }
+      }
+    },
+    "No recent frame is available for Auto ROI.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recent frame is available for Auto ROI."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет недавнего кадра для автоматического выбора ROI."
+          }
+        }
+      }
+    },
+    "No face or readable text was found.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No face or readable text was found."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лицо или читаемый текст не найдены."
+          }
+        }
+      }
+    },
     "Clear benchmark": {
       "localizations": {
         "en": {
