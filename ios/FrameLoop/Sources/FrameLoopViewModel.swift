@@ -553,16 +553,6 @@ final class FrameLoopViewModel {
             return
         }
 
-        func setDATStreamResolution(_ resolution: DATStreamResolution) {
-            guard !hasActiveSession else { return }
-            datStreamResolution = resolution
-        }
-
-        func setDATStreamFrameRate(_ frameRate: DATStreamFrameRate) {
-            guard !hasActiveSession else { return }
-            datStreamFrameRate = frameRate
-        }
-
         do {
             let permission = try await wearables.checkPermissionStatus(.camera)
             diagnosticPermissionError = nil
@@ -573,6 +563,16 @@ final class FrameLoopViewModel {
             cameraPermissionStatus = String(localized: "Permission status unavailable")
             diagnosticPermissionError = localizedDATErrorMessage(error)
         }
+    }
+
+    func setDATStreamResolution(_ resolution: DATStreamResolution) {
+        guard !hasActiveSession else { return }
+        datStreamResolution = resolution
+    }
+
+    func setDATStreamFrameRate(_ frameRate: DATStreamFrameRate) {
+        guard !hasActiveSession else { return }
+        datStreamFrameRate = frameRate
     }
 
     func prepareDiagnosticExport() {
