@@ -75,7 +75,7 @@ func localizedDATErrorMessage(_ error: Error) -> String {
     }
     if let sessionError = error as? MWDATCore.DeviceSessionError {
         switch sessionError {
-        case .noEligibleDevice, .deviceDisconnected:
+        case .noEligibleDevice:
             return deviceUnavailableMessage
         default:
             break
