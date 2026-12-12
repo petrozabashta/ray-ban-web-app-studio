@@ -35,6 +35,7 @@ struct DisplayFrame: @unchecked Sendable {
     let image: UIImage
     let enhancementMode: EnhancementMode
     let sequence: UInt64
+    let skipUnchangedFrames: Bool
     let receivedAtNanoseconds: UInt64
     let decodeDurationNanoseconds: UInt64
     let enhancementDurationNanoseconds: UInt64
@@ -49,6 +50,13 @@ enum DisplayLayout: String, CaseIterable, Sendable, Equatable, Hashable {
     case pictureInPicture
 }
 
+enum DisplayProfile: String, CaseIterable, Sendable, Equatable, Hashable {
+    case indoor
+    case outdoor
+    case highContrast
+    case custom
+}
+
 struct FrameProcessingSettings: Sendable {
     var zoom: Double = 1
     var roiCenter: FrameLoopCore.NormalizedPoint = .center
@@ -56,9 +64,14 @@ struct FrameProcessingSettings: Sendable {
     var mode: EnhancementMode = .live
     var layout: DisplayLayout = .fullFrame
     var readingMode = false
+    var displayProfile: DisplayProfile = .indoor
     var brightness: Double = 0
     var contrast: Double = 1
     var sharpening: Double = 0.35
+    var edgeBoost: Double = 0
+    var blackBackgroundEdges = false
+    var monochrome = false
+    var skipUnchangedFrames = true
     var minimumSendIntervalNanoseconds: UInt64 = 100_000_000
 }
 
@@ -288,6 +301,90 @@ enum ReadingTextRenderer {
             fontSize -= 2
         }
         return fontSize
+    }
+}
+
+struct DisplayFrameChangeDetector {
+    struct Comparison {
+        fileprivate let signature: [UInt8]
+        let isUnchanged: Bool
+    }
+
+    private static let sampleSide = 16
+    private static let maximumUnchangedMeanSquaredError = 0.0025
+    private var lastSentSignature: [UInt8]?
+
+    init() {}
+
+    func compare(_ image: CGImage) throws -> Comparison {
+        let nextSignature = try Self.signature(for: image)
+        let isUnchanged: Bool
+        if let lastSentSignature {
+            let squaredError = zip(lastSentSignature, nextSignature).reduce(0.0) {
+                let difference = Double($1.0) - Double($1.1)
+                return $0 + difference * difference
+            }
+            let meanSquaredError = squaredError
+                / (Double(nextSignature.count) * 255 * 255)
+            isUnchanged = meanSquaredError <= Self.maximumUnchangedMeanSquaredError
+        } else {
+            isUnchanged = false
+        }
+        return Comparison(signature: nextSignature, isUnchanged: isUnchanged)
+    }
+
+    mutating func recordSent(_ comparison: Comparison) {
+        lastSentSignature = comparison.signature
+    }
+
+    mutating func reset() {
+        lastSentSignature = nil
+    }
+
+    private static func signature(for image: CGImage) throws -> [UInt8] {
+        let bytesPerPixel = 4
+        let bytesPerRow = sampleSide * bytesPerPixel
+        var pixels = [UInt8](repeating: 0, count: sampleSide * bytesPerRow)
+        let didRender = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            let bitmapInfo =
+                CGBitmapInfo.byteOrder32Big.rawValue
+                | CGImageAlphaInfo.noneSkipLast.rawValue
+            guard let context = CGContext(
+                data: buffer.baseAddress,
+                width: sampleSide,
+                height: sampleSide,
+                bitsPerComponent: 8,
+                bytesPerRow: bytesPerRow,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: bitmapInfo
+            ) else {
+                return false
+            }
+            context.interpolationQuality = .low
+            context.draw(
+                image,
+                in: CGRect(
+                    x: 0,
+                    y: 0,
+                    width: CGFloat(sampleSide),
+                    height: CGFloat(sampleSide)
+                )
+            )
+            return true
+        }
+        guard didRender else {
+            throw FramePipelineError.renderingFailed
+        }
+
+        var signature: [UInt8] = []
+        signature.reserveCapacity(sampleSide * sampleSide)
+        for offset in stride(from: 0, to: pixels.count, by: bytesPerPixel) {
+            let red = Int(pixels[offset])
+            let green = Int(pixels[offset + 1])
+            let blue = Int(pixels[offset + 2])
+            signature.append(UInt8((red * 54 + green * 183 + blue * 19) >> 8))
+        }
+        return signature
     }
 }
 
@@ -942,6 +1039,7 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
                 image: UIImage(cgImage: cgImage, scale: 1, orientation: .up),
                 enhancementMode: frame.qualityFallbackActive ? .balanced : settings.mode,
                 sequence: source.sequence,
+                skipUnchangedFrames: settings.skipUnchangedFrames,
                 receivedAtNanoseconds: source.receivedAtNanoseconds,
                 decodeDurationNanoseconds: source.decodeDurationNanoseconds,
                 enhancementDurationNanoseconds: frame.enhancementDurationNanoseconds,
@@ -961,20 +1059,42 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
             image = Self.aspectFill(image, into: targetRect)
         }
 
+        if settings.blackBackgroundEdges {
+            image = image.applyingFilter(
+                "CIEdges",
+                parameters: ["inputIntensity": 2.0]
+            )
+        } else if settings.monochrome {
+            image = image.applyingFilter("CIPhotoEffectMono")
+        }
+
         let brightness = settings.brightness.isFinite
             ? min(max(settings.brightness, -1), 1)
             : 0
         let contrast = settings.contrast.isFinite
             ? min(max(settings.contrast, 0), 4)
             : 1
+        let saturation = settings.blackBackgroundEdges || settings.monochrome ? 0.0 : 1.0
         image = image.applyingFilter(
             "CIColorControls",
             parameters: [
                 kCIInputBrightnessKey: brightness,
                 kCIInputContrastKey: contrast,
-                kCIInputSaturationKey: 1.0,
+                kCIInputSaturationKey: saturation,
             ]
         )
+        let edgeBoost = settings.edgeBoost.isFinite
+            ? min(max(settings.edgeBoost, 0), 2)
+            : 0
+        if edgeBoost > 0 {
+            image = image.applyingFilter(
+                "CIUnsharpMask",
+                parameters: [
+                    kCIInputRadiusKey: 1.5,
+                    kCIInputIntensityKey: edgeBoost,
+                ]
+            )
+        }
         let background = CIImage(color: CIColor.black).cropped(to: targetRect)
         let output = image.composited(over: background).cropped(to: targetRect)
         let composedOutput: CIImage
@@ -997,6 +1117,7 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
             image: UIImage(cgImage: cgImage, scale: 1, orientation: .up),
             enhancementMode: frame.qualityFallbackActive ? .balanced : settings.mode,
             sequence: source.sequence,
+            skipUnchangedFrames: settings.skipUnchangedFrames,
             receivedAtNanoseconds: source.receivedAtNanoseconds,
             decodeDurationNanoseconds: source.decodeDurationNanoseconds,
             enhancementDurationNanoseconds: frame.enhancementDurationNanoseconds,
@@ -1162,6 +1283,7 @@ final class FrameMetricsModel {
     private(set) var sendMilliseconds: Double?
     private(set) var endToEndMilliseconds: Double?
     private(set) var droppedFrames: UInt64 = 0
+    private(set) var unchangedFramesSkipped: UInt64 = 0
     private(set) var thermalState = "—"
     private(set) var batteryPercent: Int?
     private(set) var lastError: String?
@@ -1241,6 +1363,7 @@ final class FrameMetricsModel {
         qualityFallbackActive = false
         qualityFallbackMessage = nil
         droppedFrames = 0
+        unchangedFramesSkipped = 0
         receivedFrameCount = 0
         latestCapturedFrame = nil
         lastError = nil
@@ -1388,6 +1511,10 @@ final class FrameMetricsModel {
         reportedSendDrops = total
     }
 
+    func recordUnchangedFrameSkipped() {
+        unchangedFramesSkipped &+= 1
+    }
+
     func setStatus(_ status: String, isRunning: Bool? = nil) {
         self.status = status
         if let isRunning {
@@ -1419,6 +1546,7 @@ actor DisplayFrameSender {
     private var isRunning = false
     private var drainTask: Task<Void, Never>?
     private var reportedDropCount: UInt64 = 0
+    private var changeDetector = DisplayFrameChangeDetector()
 
     init(
         sink: any GlassesDisplaySink,
@@ -1432,6 +1560,7 @@ actor DisplayFrameSender {
 
     func start() async throws {
         try await sink.start()
+        changeDetector.reset()
         isRunning = true
     }
 
@@ -1481,6 +1610,26 @@ actor DisplayFrameSender {
         var nextFrame: DisplayFrame? = firstFrame
 
         while isRunning, let frame = nextFrame {
+            var changeComparison: DisplayFrameChangeDetector.Comparison?
+            if frame.skipUnchangedFrames {
+                do {
+                    guard let image = frame.image.cgImage else {
+                        throw FramePipelineError.renderingFailed
+                    }
+                    let comparison = try changeDetector.compare(image)
+                    if comparison.isUnchanged {
+                        await metrics.recordUnchangedFrameSkipped()
+                        nextFrame = await gate.completeCurrentSend()
+                        continue
+                    }
+                    changeComparison = comparison
+                } catch {
+                    await metrics.recordProcessingFailure(error.localizedDescription)
+                    nextFrame = await gate.completeCurrentSend()
+                    continue
+                }
+            }
+
             let delay = pacer.delayNanoseconds(
                 at: DispatchTime.now().uptimeNanoseconds
             )
@@ -1505,6 +1654,9 @@ actor DisplayFrameSender {
             let startedAt = DispatchTime.now().uptimeNanoseconds
             do {
                 try await sink.send(frame)
+                if let changeComparison {
+                    changeDetector.recordSent(changeComparison)
+                }
                 let completedAt = DispatchTime.now().uptimeNanoseconds
                 pacer.recordSendCompleted(
                     durationNanoseconds: completedAt - startedAt,
@@ -1626,6 +1778,7 @@ actor FramePipeline {
             var qualitySettings = settings
             qualitySettings.requestedMode = .quality
             qualitySettings.mode = .quality
+            qualitySettings.skipUnchangedFrames = false
             let enhanced = try enhancer.enhance(frame, settings: qualitySettings)
             let output = try adapter.adapt(enhanced, settings: qualitySettings)
             await metrics.recordProcessing(

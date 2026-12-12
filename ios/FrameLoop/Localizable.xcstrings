@@ -497,6 +497,150 @@
         }
       }
     },
+    "Display profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display profile"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль дисплея"
+          }
+        }
+      }
+    },
+    "Indoor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indoor"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помещение"
+          }
+        }
+      }
+    },
+    "Outdoor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outdoor"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Улица"
+          }
+        }
+      }
+    },
+    "High contrast": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High contrast"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высокий контраст"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свои настройки"
+          }
+        }
+      }
+    },
+    "Light contours on black": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light contours on black"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Светлые контуры на чёрном фоне"
+          }
+        }
+      }
+    },
+    "Monochrome": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monochrome"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Монохром"
+          }
+        }
+      }
+    },
+    "Skip unchanged frames": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip unchanged frames"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пропускать неизменившиеся кадры"
+          }
+        }
+      }
+    },
+    "Edge boost": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge boost"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усиление краёв"
+          }
+        }
+      }
+    },
     "Selecting sharpest frame…": {
       "localizations": {
         "en": {
@@ -849,18 +993,18 @@
         }
       }
     },
-    "Сброшено / thermal / батарея": {
+    "Сброшено / без изменений / thermal / батарея": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dropped / thermal / battery"
+            "value": "Dropped / unchanged / thermal / battery"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сброшено / thermal / батарея"
+            "value": "Сброшено / без изменений / thermal / батарея"
           }
         }
       }

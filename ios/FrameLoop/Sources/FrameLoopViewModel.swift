@@ -47,8 +47,13 @@ final class FrameLoopViewModel {
     private(set) var displayLayout: DisplayLayout = .roi
     private(set) var roiCenter = FrameLoopCore.NormalizedPoint.center
     private(set) var readingMode = false
+    private(set) var displayProfile: DisplayProfile = .indoor
     private(set) var brightness = 0.0
     private(set) var contrast = 1.0
+    private(set) var edgeBoost = 0.0
+    private(set) var blackBackgroundEdges = false
+    private(set) var monochrome = false
+    private(set) var skipUnchangedFrames = true
     private(set) var sendIntervalMilliseconds = 100.0
 
     init() {
@@ -213,6 +218,51 @@ final class FrameLoopViewModel {
         updateRunningPipelines()
     }
 
+    func setDisplayProfile(_ profile: DisplayProfile) {
+        displayProfile = profile
+        switch profile {
+        case .indoor:
+            brightness = 0
+            contrast = 1
+        case .outdoor:
+            brightness = 0.04
+            contrast = 1.25
+        case .highContrast:
+            brightness = 0
+            contrast = 1.7
+        case .custom:
+            break
+        }
+        simulatorSettings.displayProfile = profile
+        datSettings.displayProfile = profile
+        simulatorSettings.brightness = brightness
+        datSettings.brightness = brightness
+        simulatorSettings.contrast = contrast
+        datSettings.contrast = contrast
+        updateRunningPipelines()
+    }
+
+    func setBlackBackgroundEdges(_ enabled: Bool) {
+        blackBackgroundEdges = enabled
+        simulatorSettings.blackBackgroundEdges = enabled
+        datSettings.blackBackgroundEdges = enabled
+        updateRunningPipelines()
+    }
+
+    func setMonochrome(_ enabled: Bool) {
+        monochrome = enabled
+        simulatorSettings.monochrome = enabled
+        datSettings.monochrome = enabled
+        updateRunningPipelines()
+    }
+
+    func setSkipUnchangedFrames(_ enabled: Bool) {
+        skipUnchangedFrames = enabled
+        simulatorSettings.skipUnchangedFrames = enabled
+        datSettings.skipUnchangedFrames = enabled
+        updateRunningPipelines()
+    }
+
     func setROICenter(_ point: FrameLoopCore.NormalizedPoint) {
         guard point.x.isFinite, point.y.isFinite else { return }
         let nextPoint = FrameLoopCore.NormalizedPoint(
@@ -265,6 +315,9 @@ final class FrameLoopViewModel {
 
     func setBrightness(_ value: Double) {
         brightness = value.isFinite ? min(max(value, -1), 1) : 0
+        displayProfile = .custom
+        simulatorSettings.displayProfile = .custom
+        datSettings.displayProfile = .custom
         simulatorSettings.brightness = brightness
         datSettings.brightness = brightness
         updateRunningPipelines()
@@ -272,8 +325,18 @@ final class FrameLoopViewModel {
 
     func setContrast(_ value: Double) {
         contrast = value.isFinite ? min(max(value, 0), 4) : 1
+        displayProfile = .custom
+        simulatorSettings.displayProfile = .custom
+        datSettings.displayProfile = .custom
         simulatorSettings.contrast = contrast
         datSettings.contrast = contrast
+        updateRunningPipelines()
+    }
+
+    func setEdgeBoost(_ value: Double) {
+        edgeBoost = value.isFinite ? min(max(value, 0), 2) : 0
+        simulatorSettings.edgeBoost = edgeBoost
+        datSettings.edgeBoost = edgeBoost
         updateRunningPipelines()
     }
 

@@ -264,6 +264,42 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Picker(
+                "Display profile",
+                selection: Binding(
+                    get: { viewModel.displayProfile },
+                    set: { viewModel.setDisplayProfile($0) }
+                )
+            ) {
+                Text("Indoor").tag(DisplayProfile.indoor)
+                Text("Outdoor").tag(DisplayProfile.outdoor)
+                Text("High contrast").tag(DisplayProfile.highContrast)
+                Text("Custom").tag(DisplayProfile.custom)
+            }
+            .pickerStyle(.menu)
+
+            Toggle(
+                "Light contours on black",
+                isOn: Binding(
+                    get: { viewModel.blackBackgroundEdges },
+                    set: { viewModel.setBlackBackgroundEdges($0) }
+                )
+            )
+            Toggle(
+                "Monochrome",
+                isOn: Binding(
+                    get: { viewModel.monochrome },
+                    set: { viewModel.setMonochrome($0) }
+                )
+            )
+            Toggle(
+                "Skip unchanged frames",
+                isOn: Binding(
+                    get: { viewModel.skipUnchangedFrames },
+                    set: { viewModel.setSkipUnchangedFrames($0) }
+                )
+            )
+
             valueSlider(
                 "Яркость",
                 value: viewModel.brightness,
@@ -277,6 +313,13 @@ struct ContentView: View {
                 range: 0...4,
                 accessibilityLabel: "Контраст изображения",
                 setValue: viewModel.setContrast
+            )
+            valueSlider(
+                "Edge boost",
+                value: viewModel.edgeBoost,
+                range: 0...2,
+                accessibilityLabel: "Edge boost",
+                setValue: viewModel.setEdgeBoost
             )
             valueSlider(
                 "Интервал send()",
@@ -353,8 +396,8 @@ struct ContentView: View {
                 format(metrics.endToEndMilliseconds),
             ].joined(separator: " / ") + " \(String(localized: "мс"))")
             metric(
-                "Сброшено / thermal / батарея",
-                values: "\(metrics.droppedFrames) / \(metrics.thermalState) / \(metrics.batteryPercent.map(String.init) ?? "—")%"
+                "Сброшено / без изменений / thermal / батарея",
+                values: "\(metrics.droppedFrames) / \(metrics.unchangedFramesSkipped) / \(metrics.thermalState) / \(metrics.batteryPercent.map(String.init) ?? "—")%"
             )
             Text(metrics.status)
                 .font(.caption2)

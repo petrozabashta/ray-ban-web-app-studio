@@ -17,6 +17,19 @@ final class FrameLoopTests: XCTestCase {
         XCTAssertEqual(image.height, 600)
     }
 
+    func testChangeDetectorSkipsRepeatedFramesAndSendsChangedScene() throws {
+        var detector = DisplayFrameChangeDetector()
+        let darkImage = try makeSolidImage(gray: 0.1)
+        let brightImage = try makeSolidImage(gray: 0.9)
+
+        let first = try detector.compare(darkImage)
+        XCTAssertFalse(first.isUnchanged)
+        detector.recordSent(first)
+        XCTAssertTrue(try detector.compare(darkImage).isUnchanged)
+        let changed = try detector.compare(brightImage)
+        XCTAssertFalse(changed.isUnchanged)
+    }
+
     func testPortraitFrameIsOrientedAndAdaptedToDisplaySize() throws {
         let frame = CapturedFrame(
             pixelBuffer: try makePixelBuffer(width: 720, height: 1_280),
@@ -31,6 +44,27 @@ final class FrameLoopTests: XCTestCase {
 
         XCTAssertEqual(enhanced.image.width, 1_280)
         XCTAssertEqual(enhanced.image.height, 720)
+        XCTAssertEqual(adapted.image.cgImage?.width, 600)
+        XCTAssertEqual(adapted.image.cgImage?.height, 600)
+    }
+
+    func testDisplayEffectsKeepOutputAt600Square() throws {
+        let frame = CapturedFrame(
+            pixelBuffer: try makePatternedPixelBuffer(width: 160, height: 120),
+            sequence: 1,
+            receivedAtNanoseconds: 1,
+            decodeDurationNanoseconds: 0,
+            orientation: .up
+        )
+        var settings = FrameProcessingSettings(layout: .roi)
+        settings.displayProfile = .outdoor
+        settings.brightness = 0.04
+        settings.contrast = 1.25
+        settings.blackBackgroundEdges = true
+        settings.edgeBoost = 0.8
+        let enhanced = try CoreImageFrameEnhancer().enhance(frame, settings: settings)
+        let adapted = try CoreImageDisplayAdapter().adapt(enhanced, settings: settings)
+
         XCTAssertEqual(adapted.image.cgImage?.width, 600)
         XCTAssertEqual(adapted.image.cgImage?.height, 600)
     }
@@ -198,6 +232,60 @@ final class FrameLoopTests: XCTestCase {
         XCTAssertFalse(pipelineIsRunning)
     }
 
+    func testPipelineSkipsIdenticalDisplayFrames() async throws {
+        let metrics = await MainActor.run { FrameMetricsModel() }
+        let source = TestFrameSource()
+        let sink = TestDisplaySink()
+        let pipeline = FramePipeline(
+            sink: sink,
+            metrics: metrics,
+            settings: FrameProcessingSettings(layout: .fullFrame)
+        )
+        try await pipeline.start(source: source)
+        let pixelBuffer = try makePatternedPixelBuffer(width: 160, height: 120)
+        let firstFrame = CapturedFrame(
+            pixelBuffer: pixelBuffer,
+            sequence: 1,
+            receivedAtNanoseconds: 1,
+            decodeDurationNanoseconds: 0,
+            orientation: .up
+        )
+        await source.yield(firstFrame)
+
+        for _ in 0..<100 {
+            let sentFrameCount = await sink.sentFrameCount
+            if sentFrameCount == 1 { break }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        let firstSendCount = await sink.sentFrameCount
+        XCTAssertEqual(firstSendCount, 1)
+
+        await source.yield(
+            CapturedFrame(
+                pixelBuffer: pixelBuffer,
+                sequence: 2,
+                receivedAtNanoseconds: 2,
+                decodeDurationNanoseconds: 0,
+                orientation: .up
+            )
+        )
+        for _ in 0..<100 {
+            let skippedCount = await MainActor.run {
+                metrics.unchangedFramesSkipped
+            }
+            if skippedCount == 1 {
+                break
+            }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+
+        let skippedFrames = await MainActor.run { metrics.unchangedFramesSkipped }
+        let finalSendCount = await sink.sentFrameCount
+        XCTAssertEqual(skippedFrames, 1)
+        XCTAssertEqual(finalSendCount, 1)
+        await pipeline.stop()
+    }
+
     private func makePixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
         var pixelBuffer: CVPixelBuffer?
         let attributes = [
@@ -231,6 +319,23 @@ final class FrameLoopTests: XCTestCase {
         }
 
         return buffer
+    }
+
+    private func makeSolidImage(gray: CGFloat) throws -> CGImage {
+        let context = try XCTUnwrap(
+            CGContext(
+                data: nil,
+                width: 64,
+                height: 64,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+        )
+        context.setFillColor(CGColor(gray: gray, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        return try XCTUnwrap(context.makeImage())
     }
 
     private func makePatternedPixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
