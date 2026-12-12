@@ -8,6 +8,7 @@
 - `FramePipeline` выполняет enhancer и display adapter вне главного actor. UI и metrics обновляются через `MainActor`.
 - `DisplayFrameSender` сериализует вызовы sink через `LatestSendGate`; во время `send()` хранится только один ожидающий результат, заменяемый более новым. `SendPacer` ограничивает частоту отправки и адаптируется к измеренной длительности успешного `send()`.
 - `CoreMLSuperResolutionEnhancer` использует FP16 Core ML image-to-image модель из bundle только для режима Quality. Он обрабатывает ROI тайлами с overlap; если модель отсутствует, некорректна или завершает inference ошибкой, выбирается Balanced Core Image fallback. Core Image использует Metal-backed `CIContext` с fallback при отсутствии Metal, ROI crop, unsharp mask и `CINoiseReduction` в Balanced.
+- `BalancedFrameEnhancer` выполняет translational registration через Vision, ограничивает компенсацию сдвига 32 пикселями и усредняет максимум три выровненных резких кадра. Кадр с edge-energy менее 55% от лучшего в текущем окне не попадает в temporal fusion. Это temporal denoising/stabilization, а не sub-pixel super-resolution: новых деталей или разрешения оно не обещает.
 - `CoreImageDisplayAdapter` использует Lanczos для подготовки `600×600` результата, тоновую коррекцию и чёрный фон. `SimulatorDisplaySink` отображает последний результат локально; `DATDisplaySink` передаёт изображение через документированный `Display.send()`.
 - Режимы обработки и вывода, zoom, яркость/контраст и минимальный интервал отправки можно менять во время работы. PiP содержит уменьшенную карту исходного кадра с текущей ROI.
 - `AdaptiveModePolicy` переводит запрос в Live при thermal serious/critical, заряде ≤20% или processing FPS ниже 12; Auto при штатной нагрузке использует Balanced. Quality без модели также становится Balanced.
@@ -29,7 +30,7 @@ VideoFileSource | DATCameraSource
 
 ## Ограничения текущего шага
 
-- Цифровой zoom и sharpening выполняют crop/interpolation уже имеющихся пикселей: новые сенсорные детали не создаются. Stabilisation и multi-frame super-resolution ещё не реализованы.
+- Цифровой zoom и sharpening выполняют crop/interpolation уже имеющихся пикселей: новые сенсорные детали не создаются. Balanced стабилизирует только translational motion; rotation, parallax, rolling shutter и полноценный multi-frame super-resolution не реализованы.
 - Загрузчик и tiled inference для Core ML реализованы, но веса модели не включены. Конвертация и inference реальной модели не проверены; см. [coreml-model.md](./coreml-model.md).
 - На DAT-пути метрики измеряют длительность `Display.send()` до завершения вызова, но не подтверждают фактический момент показа. Реальные FPS/latency нужно измерить на устройстве.
 - Проверка компиляции и запуск на iPhone невозможны в Windows-среде без Swift/Xcode.

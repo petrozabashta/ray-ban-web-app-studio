@@ -6,6 +6,7 @@ import ImageIO
 import Metal
 import Observation
 import UIKit
+import Vision
 
 struct CapturedFrame: @unchecked Sendable {
     let pixelBuffer: CVPixelBuffer
@@ -210,6 +211,215 @@ final class CoreImageFrameEnhancer: FrameEnhancer, @unchecked Sendable {
     }
 }
 
+final class BalancedFrameEnhancer: FrameEnhancer, @unchecked Sendable {
+    private struct ProcessingKey: Equatable {
+        let zoom: Double
+        let center: NormalizedPoint
+        let layout: DisplayLayout
+    }
+
+    private static let maximumHistoryCount = 3
+    private static let maximumTranslation: CGFloat = 32
+
+    private let base = CoreImageFrameEnhancer()
+    private let context = CoreImageFrameEnhancer.makeContext()
+    private var history: [CIImage] = []
+    private var sharpnessHistory: [Double] = []
+    private var previousImage: CGImage?
+    private var previousSequence: UInt64?
+    private var processingKey: ProcessingKey?
+
+    func enhance(
+        _ frame: CapturedFrame,
+        settings: FrameProcessingSettings
+    ) throws -> EnhancedFrame {
+        let startedAt = DispatchTime.now().uptimeNanoseconds
+        guard settings.mode == .balanced else {
+            reset()
+            return try base.enhance(frame, settings: settings)
+        }
+
+        let key = ProcessingKey(
+            zoom: settings.zoom,
+            center: settings.roiCenter,
+            layout: settings.layout
+        )
+        if processingKey != key ||
+            (previousSequence.map { frame.sequence <= $0 } ?? false) {
+            reset()
+        }
+        processingKey = key
+
+        var baseSettings = settings
+        baseSettings.mode = .live
+        let processed = try base.enhance(frame, settings: baseSettings)
+        let currentImage = CIImage(cgImage: processed.image)
+        let score = try sharpnessScore(of: currentImage)
+        let minimumAcceptedScore = (sharpnessHistory.max() ?? 0) * 0.55
+        let shouldAccumulate = history.isEmpty || score >= minimumAcceptedScore
+
+        guard shouldAccumulate else {
+            previousSequence = frame.sequence
+            return EnhancedFrame(
+                source: processed.source,
+                image: processed.image,
+                enhancementDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - startedAt,
+                qualityFallbackActive: processed.qualityFallbackActive,
+                qualityFallbackMessage: processed.qualityFallbackMessage
+            )
+        }
+
+        let alignedImage = try align(
+            processed.image,
+            to: previousImage
+        )
+        let alignedCIImage = CIImage(cgImage: alignedImage)
+        history.append(alignedCIImage)
+        sharpnessHistory.append(score)
+        if history.count > Self.maximumHistoryCount {
+            history.removeFirst()
+            sharpnessHistory.removeFirst()
+        }
+        previousImage = alignedImage
+        previousSequence = frame.sequence
+
+        let fused = average(history)
+            .applyingFilter(
+                "CINoiseReduction",
+                parameters: [
+                    "inputNoiseLevel": 0.02,
+                    "inputSharpness": 0.4,
+                ]
+            )
+        let sharpening = settings.sharpening.isFinite
+            ? min(max(settings.sharpening, 0), 1)
+            : 0.35
+        let output = sharpening > 0
+            ? fused.applyingFilter(
+                "CIUnsharpMask",
+                parameters: [
+                    "inputRadius": 1.5,
+                    "inputIntensity": sharpening,
+                ]
+            )
+            : fused
+        let extent = output.extent.integral
+        guard let image = context.createCGImage(output, from: extent) else {
+            throw FramePipelineError.renderingFailed
+        }
+
+        return EnhancedFrame(
+            source: frame,
+            image: image,
+            enhancementDurationNanoseconds: DispatchTime.now().uptimeNanoseconds - startedAt,
+            qualityFallbackActive: false,
+            qualityFallbackMessage: nil
+        )
+    }
+
+    private func align(_ image: CGImage, to reference: CGImage?) throws -> CGImage {
+        guard let reference,
+              reference.width == image.width,
+              reference.height == image.height
+        else {
+            return image
+        }
+
+        let request = VNTranslationalImageRegistrationRequest(targetedCGImage: image)
+        try VNImageRequestHandler(cgImage: reference).perform([request])
+        guard let observation = request.results?.first else {
+            return image
+        }
+
+        let alignment = observation.alignmentTransform
+        let translationX = min(
+            max(alignment.tx, -Self.maximumTranslation),
+            Self.maximumTranslation
+        )
+        let translationY = min(
+            max(alignment.ty, -Self.maximumTranslation),
+            Self.maximumTranslation
+        )
+        let extent = CGRect(
+            x: 0,
+            y: 0,
+            width: image.width,
+            height: image.height
+        )
+        let aligned = CIImage(cgImage: image)
+            .clampedToExtent()
+            .transformed(
+                by: CGAffineTransform(
+                    a: 1,
+                    b: 0,
+                    c: 0,
+                    d: 1,
+                    tx: translationX,
+                    ty: translationY
+                )
+            )
+            .cropped(to: extent)
+        guard let result = context.createCGImage(aligned, from: extent) else {
+            throw FramePipelineError.renderingFailed
+        }
+        return result
+    }
+
+    private func sharpnessScore(of image: CIImage) throws -> Double {
+        let extent = image.extent.integral
+        let edgeAverage = image
+            .applyingFilter("CIEdges", parameters: ["inputIntensity": 1.0])
+            .applyingFilter(
+                "CIAreaAverage",
+                parameters: [kCIInputExtentKey: CIVector(cgRect: extent)]
+            )
+        let pixelRect = CGRect(x: 0, y: 0, width: 1, height: 1)
+        guard let pixel = context.createCGImage(edgeAverage, from: pixelRect),
+              let data = pixel.dataProvider?.data,
+              CFDataGetLength(data) >= 3,
+              let bytes = CFDataGetBytePtr(data)
+        else {
+            throw FramePipelineError.renderingFailed
+        }
+
+        let score = (Double(bytes[0]) + Double(bytes[1]) + Double(bytes[2])) / (3 * 255)
+        guard score.isFinite else {
+            throw FramePipelineError.renderingFailed
+        }
+        return score
+    }
+
+    private func average(_ images: [CIImage]) -> CIImage {
+        let scale = 1 / CGFloat(images.count)
+        let scaledImages = images.map { image in
+            image.applyingFilter(
+                "CIColorMatrix",
+                parameters: [
+                    "inputRVector": CIVector(x: scale, y: 0, z: 0, w: 0),
+                    "inputGVector": CIVector(x: 0, y: scale, z: 0, w: 0),
+                    "inputBVector": CIVector(x: 0, y: 0, z: scale, w: 0),
+                    "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
+                ]
+            )
+        }
+        guard var result = scaledImages.first else { return CIImage(color: .black) }
+        for image in scaledImages.dropFirst() {
+            result = image.applyingFilter(
+                "CIAdditionCompositing",
+                parameters: [kCIInputBackgroundImageKey: result]
+            )
+        }
+        return result
+    }
+
+    private func reset() {
+        history.removeAll(keepingCapacity: true)
+        sharpnessHistory.removeAll(keepingCapacity: true)
+        previousImage = nil
+        previousSequence = nil
+    }
+}
+
 final class CoreMLSuperResolutionEnhancer: FrameEnhancer, @unchecked Sendable {
     private struct LoadedModel {
         let model: MLModel
@@ -226,7 +436,7 @@ final class CoreMLSuperResolutionEnhancer: FrameEnhancer, @unchecked Sendable {
 
     private let bundle: Bundle
     private let context = CoreImageFrameEnhancer.makeContext()
-    private let fallback = CoreImageFrameEnhancer()
+    private let fallback = BalancedFrameEnhancer()
     private var loadedModel: LoadedModel?
     private var modelLoadMessage: String?
 

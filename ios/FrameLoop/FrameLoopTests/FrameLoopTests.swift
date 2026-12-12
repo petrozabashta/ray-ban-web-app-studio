@@ -65,6 +65,27 @@ final class FrameLoopTests: XCTestCase {
         XCTAssertGreaterThan(enhanced.image.height, 0)
     }
 
+    func testBalancedEnhancerBoundsTemporalHistoryAndProducesValidFrames() throws {
+        let enhancer = BalancedFrameEnhancer()
+        var settings = FrameProcessingSettings(layout: .fullFrame)
+        settings.mode = .balanced
+
+        for sequence in 1...4 {
+            let frame = CapturedFrame(
+                pixelBuffer: try makePatternedPixelBuffer(width: 320, height: 240),
+                sequence: UInt64(sequence),
+                receivedAtNanoseconds: UInt64(sequence),
+                decodeDurationNanoseconds: 0,
+                orientation: .up
+            )
+            let result = try enhancer.enhance(frame, settings: settings)
+
+            XCTAssertEqual(result.image.width, 320)
+            XCTAssertEqual(result.image.height, 240)
+            XCTAssertGreaterThan(result.enhancementDurationNanoseconds, 0)
+        }
+    }
+
     private func makePixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
         var pixelBuffer: CVPixelBuffer?
         let attributes = [
@@ -89,6 +110,34 @@ final class FrameLoopTests: XCTestCase {
             repeating: 0,
             count: byteCount
         )
+        let bytes = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer))
+            .assumingMemoryBound(to: UInt8.self)
+        for y in 0..<height {
+            for x in 0..<width {
+                bytes[y * CVPixelBufferGetBytesPerRow(buffer) + x * 4 + 3] = 255
+            }
+        }
+        return buffer
+    }
+
+    private func makePatternedPixelBuffer(width: Int, height: Int) throws -> CVPixelBuffer {
+        let buffer = try makePixelBuffer(width: width, height: height)
+        XCTAssertEqual(CVPixelBufferLockBaseAddress(buffer, []), kCVReturnSuccess)
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+
+        let bytes = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer))
+            .assumingMemoryBound(to: UInt8.self)
+        let rowBytes = CVPixelBufferGetBytesPerRow(buffer)
+        for y in 0..<height {
+            for x in 0..<width {
+                let value: UInt8 = ((x / 16 + y / 16) % 2 == 0) ? 0 : 255
+                let offset = y * rowBytes + x * 4
+                bytes[offset] = value
+                bytes[offset + 1] = value
+                bytes[offset + 2] = value
+                bytes[offset + 3] = 255
+            }
+        }
         return buffer
     }
 }
