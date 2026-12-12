@@ -280,7 +280,7 @@ final class FrameLoopViewModel {
     private var sessionTokenBag = ListenerTokenBag()
 
     private func updateAdaptiveSettings() {
-        let thermalLevel: ThermalLevel
+        let thermalLevel: FrameLoopCore.ThermalLevel
         switch ProcessInfo.processInfo.thermalState {
         case .nominal: thermalLevel = .nominal
         case .fair: thermalLevel = .fair

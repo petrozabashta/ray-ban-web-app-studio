@@ -14,7 +14,7 @@ struct ContentView: View {
                     Text(viewModel.status)
                         .font(.headline)
                         .multilineTextAlignment(.center)
-                        .accessibilityLiveRegion(.polite)
+                        .accessibilityAddTraits(.updatesFrequently)
 
                     datControls
                     videoSimulator
