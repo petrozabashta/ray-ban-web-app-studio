@@ -1013,15 +1013,23 @@ final class FrameMetricsModel {
             let inputFPS = average(totals.inputFPS, count: totals.inputFPSSamples)
             let processingFPS = average(totals.processingFPS, count: totals.processingFPSSamples)
             let sendFPS = average(totals.sendFPS, count: totals.sendFPSSamples)
-            return "| \(videoName) | \(key.modeLabel) | \(totals.processedFrames) / \(totals.sentFrames) | "
-                + "\(formatAverage(totals.decodeMilliseconds, count: totals.processedFrames)) | "
-                + "\(formatAverage(totals.enhanceMilliseconds, count: totals.processedFrames)) | "
-                + "\(formatAverage(totals.adaptMilliseconds, count: totals.processedFrames)) | "
-                + "\(formatAverage(totals.sendMilliseconds, count: totals.sentFrames)) | "
-                + "\(formatAverage(totals.endToEndMilliseconds, count: totals.sentFrames)) | "
-                + "\(formatAverage(inputFPS, count: totals.inputFPSSamples)) / "
-                + "\(formatAverage(processingFPS, count: totals.processingFPSSamples)) / "
-                + "\(formatAverage(sendFPS, count: totals.sendFPSSamples)) |"
+            let fpsValues = [
+                formatAverage(inputFPS ?? 0, count: totals.inputFPSSamples),
+                formatAverage(processingFPS ?? 0, count: totals.processingFPSSamples),
+                formatAverage(sendFPS ?? 0, count: totals.sendFPSSamples),
+            ].joined(separator: " / ")
+            let columns = [
+                videoName,
+                key.modeLabel,
+                "\(totals.processedFrames) / \(totals.sentFrames)",
+                formatAverage(totals.decodeMilliseconds, count: totals.processedFrames),
+                formatAverage(totals.enhanceMilliseconds, count: totals.processedFrames),
+                formatAverage(totals.adaptMilliseconds, count: totals.processedFrames),
+                formatAverage(totals.sendMilliseconds, count: totals.sentFrames),
+                formatAverage(totals.endToEndMilliseconds, count: totals.sentFrames),
+                fpsValues,
+            ]
+            return "| " + columns.joined(separator: " | ") + " |"
         }
         return """
         # Glasses Zoom simulator benchmark
