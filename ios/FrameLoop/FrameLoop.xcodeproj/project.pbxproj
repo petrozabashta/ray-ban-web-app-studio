@@ -13,6 +13,7 @@
 		A10000000000000000000005 /* MWDATCamera in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000032 /* MWDATCamera */; };
 		A10000000000000000000006 /* MWDATDisplay in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000033 /* MWDATDisplay */; };
 		A10000000000000000000007 /* FrameLoopCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* FrameLoopCore */; };
+		A10000000000000000000066 /* MWDATInputs in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000037 /* MWDATInputs */; };
 		A10000000000000000000008 /* FramePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000018 /* FramePipeline.swift */; };
 		A10000000000000000000009 /* VideoFileSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000019 /* VideoFileSource.swift */; };
 		A1000000000000000000000A /* SimulatorDisplaySink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001A /* SimulatorDisplaySink.swift */; };
@@ -23,6 +24,7 @@
 		A1000000000000000000000F /* XCTest.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000020 /* XCTest.framework */; };
 		A10000000000000000000010 /* FrameLoopCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* FrameLoopCore */; };
 		A10000000000000000000064 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000065 /* PrivacyInfo.xcprivacy */; };
+		A10000000000000000000067 /* MWDATInputs in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000037 /* MWDATInputs */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -53,6 +55,7 @@
 				A10000000000000000000004 /* MWDATCore in Frameworks */,
 				A10000000000000000000005 /* MWDATCamera in Frameworks */,
 				A10000000000000000000006 /* MWDATDisplay in Frameworks */,
+				A10000000000000000000066 /* MWDATInputs in Frameworks */,
 				A10000000000000000000007 /* FrameLoopCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -63,6 +66,7 @@
 			files = (
 				A1000000000000000000000F /* XCTest.framework in Frameworks */,
 				A10000000000000000000010 /* FrameLoopCore in Frameworks */,
+				A10000000000000000000067 /* MWDATInputs in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -133,6 +137,7 @@
 				A10000000000000000000031 /* MWDATCore */,
 				A10000000000000000000032 /* MWDATCamera */,
 				A10000000000000000000033 /* MWDATDisplay */,
+				A10000000000000000000037 /* MWDATInputs */,
 				A10000000000000000000035 /* FrameLoopCore */,
 			);
 			productName = FrameLoop;
@@ -154,6 +159,7 @@
 			name = FrameLoopTests;
 			packageProductDependencies = (
 				A10000000000000000000035 /* FrameLoopCore */,
+				A10000000000000000000037 /* MWDATInputs */,
 			);
 			productName = FrameLoopTests;
 			productReference = A1000000000000000000001F /* FrameLoopTests.xctest */;
@@ -402,6 +408,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000034 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
 			productName = MWDATDisplay;
+		};
+		A10000000000000000000037 /* MWDATInputs */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000034 /* XCRemoteSwiftPackageReference "meta-wearables-dat-ios" */;
+			productName = MWDATInputs;
 		};
 		A10000000000000000000035 /* FrameLoopCore */ = {
 			isa = XCSwiftPackageProductDependency;

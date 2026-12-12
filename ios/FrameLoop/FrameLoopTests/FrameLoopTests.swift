@@ -1,9 +1,48 @@
 import CoreVideo
 import FrameLoopCore
+import MWDATInputs
 import XCTest
 @testable import FrameLoop
 
 final class FrameLoopTests: XCTestCase {
+    func testGlassesInputActionsMapNavigationAndSelect() {
+        XCTAssertEqual(
+            GlassesInputAction.action(
+                for: .nav(direction: .up, source: .neuralBand, timestampMs: 1)
+            ),
+            .zoomIn
+        )
+        XCTAssertEqual(
+            GlassesInputAction.action(
+                for: .nav(direction: .down, source: .captouch, timestampMs: 2)
+            ),
+            .zoomOut
+        )
+        XCTAssertEqual(
+            GlassesInputAction.action(
+                for: .nav(direction: .left, source: .neuralBand, timestampMs: 3)
+            ),
+            .previousMode
+        )
+        XCTAssertEqual(
+            GlassesInputAction.action(
+                for: .nav(direction: .right, source: .neuralBand, timestampMs: 4)
+            ),
+            .nextMode
+        )
+        XCTAssertEqual(
+            GlassesInputAction.action(
+                for: .select(source: .captouch, timestampMs: 5)
+            ),
+            .freeze
+        )
+        XCTAssertNil(
+            GlassesInputAction.action(
+                for: .back(source: .captouch, timestampMs: 6)
+            )
+        )
+    }
+
     func testDisplayCanvasIsSquareAndMatchesPanelSize() {
         XCTAssertEqual(
             DisplayGeometry.displaySize,

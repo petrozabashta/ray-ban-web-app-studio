@@ -1,9 +1,38 @@
 import MWDATCamera
 import MWDATCore
 import MWDATDisplay
+import MWDATInputs
 import Observation
 import FrameLoopCore
 import UIKit
+
+enum GlassesInputAction: Equatable {
+    case zoomIn
+    case zoomOut
+    case previousMode
+    case nextMode
+    case freeze
+
+    static func action(for event: InputEvent) -> GlassesInputAction? {
+        switch event {
+        case .nav(let direction, _, _):
+            switch direction {
+            case .up:
+                return .zoomIn
+            case .down:
+                return .zoomOut
+            case .left:
+                return .previousMode
+            case .right:
+                return .nextMode
+            }
+        case .select:
+            return .freeze
+        default:
+            return nil
+        }
+    }
+}
 
 @Observable
 @MainActor
@@ -20,9 +49,14 @@ final class FrameLoopViewModel {
     var showsMetrics = true
     private(set) var isDetectingAutoROI = false
     private(set) var isFreezingBestFrame = false
+    private(set) var glassesInputStatus = String(localized: "Phone controls active; glasses controls unavailable.")
 
     private let wearables: (any WearablesInterface)?
     private var deviceSession: DeviceSession?
+    private var inputsCapability: Inputs?
+    private var inputsStateToken: (any AnyListenerToken)?
+    private var inputsErrorToken: (any AnyListenerToken)?
+    private var inputsEventTask: Task<Void, Never>?
     private var datSessionGeneration: UUID?
     private var camera: MWDATCamera.Camera?
     private var display: MWDATDisplay.Display?
@@ -509,6 +543,7 @@ final class FrameLoopViewModel {
             displayStateToken = displayToken
             displayToken.store(in: sessionTokenBag)
             display.start()
+            startInputs(in: session)
 
             let configuration = StreamConfiguration(
                 videoCodec: .raw,
@@ -558,6 +593,122 @@ final class FrameLoopViewModel {
             isStarting = false
             status = String(localized: "Не удалось запустить камеру или дисплей")
             presentError(error.localizedDescription)
+        }
+    }
+
+    private func startInputs(in session: DeviceSession) {
+        do {
+            let configuration = InputsConfiguration(
+                sources: [.neuralBand, .captouch],
+                consumeBack: false
+            )
+            guard let inputs = try session.addInputs(configuration: configuration) else {
+                glassesInputStatus = String(
+                    localized: "Phone controls active; glasses controls unavailable."
+                )
+                return
+            }
+
+            inputsCapability = inputs
+            glassesInputStatus = String(localized: "Connecting glasses controls…")
+            let stateToken = inputs.statePublisher.listen { [weak self] state in
+                Task { @MainActor [weak self] in
+                    self?.handleInputsState(state, session: session)
+                }
+            }
+            inputsStateToken = stateToken
+            stateToken.store(in: sessionTokenBag)
+
+            let errorToken = inputs.errorPublisher.listen { [weak self] error in
+                Task { @MainActor [weak self] in
+                    guard let self, self.deviceSession === session else { return }
+                    self.glassesInputStatus = String(
+                        localized: "Phone controls active; glasses controls unavailable."
+                    )
+                    self.presentError(self.message(for: error))
+                }
+            }
+            inputsErrorToken = errorToken
+            errorToken.store(in: sessionTokenBag)
+
+            inputsEventTask = Task { @MainActor [weak self] in
+                for await event in inputs.events {
+                    guard !Task.isCancelled else { break }
+                    guard let self, self.deviceSession === session else { continue }
+                    self.handleGlassesInput(event)
+                }
+            }
+        } catch {
+            glassesInputStatus = String(
+                localized: "Phone controls active; glasses controls unavailable."
+            )
+            presentError(
+                String(localized: "Glasses controls could not be started.")
+                    + "\n"
+                    + error.localizedDescription
+            )
+        }
+    }
+
+    private func handleInputsState(_ state: InputsState, session: DeviceSession) {
+        guard deviceSession === session else { return }
+        switch state {
+        case .active:
+            glassesInputStatus = String(localized: "Glasses controls active")
+        case .activating:
+            glassesInputStatus = String(localized: "Connecting glasses controls…")
+        case .inactive, .deactivating:
+            glassesInputStatus = String(
+                localized: "Phone controls active; glasses controls unavailable."
+            )
+        @unknown default:
+            glassesInputStatus = String(
+                localized: "Phone controls active; glasses controls unavailable."
+            )
+        }
+    }
+
+    private func handleGlassesInput(_ event: InputEvent) {
+        guard let action = GlassesInputAction.action(for: event) else { return }
+        switch action {
+        case .zoomIn:
+            setZoom(zoom + 0.25)
+        case .zoomOut:
+            setZoom(zoom - 0.25)
+        case .previousMode:
+            cycleEnhancementMode(by: -1)
+        case .nextMode:
+            cycleEnhancementMode(by: 1)
+        case .freeze:
+            freezeBestFrame()
+        }
+    }
+
+    private func cycleEnhancementMode(by offset: Int) {
+        let modes: [EnhancementMode] = [.live, .balanced, .quality, .automatic]
+        guard let index = modes.firstIndex(of: enhancementMode) else { return }
+        let nextIndex = (index + offset + modes.count) % modes.count
+        setEnhancementMode(modes[nextIndex])
+    }
+
+    private func message(for error: InputsError) -> String {
+        switch error {
+        case .permissionDenied:
+            return String(localized: "Glasses input was denied; use phone controls.")
+        case .connectionClosed:
+            return String(localized: "Glasses input connection closed; use phone controls.")
+        case .activationTimeout:
+            return String(localized: "Glasses input timed out; use phone controls.")
+        case .activationFailed:
+            return String(localized: "Glasses input is unavailable; use phone controls.")
+        case .capabilityUnavailable:
+            return String(localized: "Glasses input is unavailable; use phone controls.")
+        case .deviceDisconnected, .connectionClosed:
+            return String(localized: "Glasses input connection closed; use phone controls.")
+        case .communicationError:
+            return String(localized: "Glasses input failed; use phone controls.")
+        @unknown default:
+            return String(localized: "Glasses input failed; use phone controls.")
         }
     }
 
@@ -658,6 +809,11 @@ final class FrameLoopViewModel {
 
     private func finishSession() {
         stopDATPipeline()
+        inputsEventTask?.cancel()
+        inputsEventTask = nil
+        inputsCapability = nil
+        inputsStateToken = nil
+        inputsErrorToken = nil
         sessionToken = nil
         streamStateToken = nil
         streamErrorToken = nil
@@ -674,6 +830,9 @@ final class FrameLoopViewModel {
         hasObservedStreamingState = false
         isStarting = false
         isStopping = false
+        glassesInputStatus = String(
+            localized: "Phone controls active; glasses controls unavailable."
+        )
         status = String(localized: "Сессия остановлена")
     }
 

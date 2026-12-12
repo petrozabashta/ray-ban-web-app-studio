@@ -657,6 +657,166 @@
         }
       }
     },
+    "Phone controls active; glasses controls unavailable.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone controls active; glasses controls unavailable."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Телефонное управление доступно; управление с очков недоступно."
+          }
+        }
+      }
+    },
+    "Connecting glasses controls…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting glasses controls…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключаю управление с очков…"
+          }
+        }
+      }
+    },
+    "Glasses controls active": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses controls active"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление с очков активно"
+          }
+        }
+      }
+    },
+    "Glasses controls could not be started.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses controls could not be started."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось запустить управление с очков."
+          }
+        }
+      }
+    },
+    "Glasses input was denied; use phone controls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses input was denied; use phone controls."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ввод с очков отклонён; используйте телефон."
+          }
+        }
+      }
+    },
+    "Glasses input connection closed; use phone controls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses input connection closed; use phone controls."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Связь с очками потеряна; используйте телефон."
+          }
+        }
+      }
+    },
+    "Glasses input timed out; use phone controls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses input timed out; use phone controls."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Истекло время подключения ввода; используйте телефон."
+          }
+        }
+      }
+    },
+    "Glasses input is unavailable; use phone controls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses input is unavailable; use phone controls."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ввод с очков недоступен; используйте телефон."
+          }
+        }
+      }
+    },
+    "Glasses input failed; use phone controls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses input failed; use phone controls."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ввод с очков не работает; используйте телефон."
+          }
+        }
+      }
+    },
+    "Glasses controls: Up/Down zoom, Left/Right mode, Select freezes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glasses controls: Up/Down zoom, Left/Right mode, Select freezes."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очки: вверх/вниз — zoom, влево/вправо — режим, Select — заморозить."
+          }
+        }
+      }
+    },
     "Selecting sharpest frame…": {
       "localizations": {
         "en": {

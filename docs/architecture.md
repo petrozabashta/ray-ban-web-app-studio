@@ -19,6 +19,7 @@
 - Freeze сохраняет максимум три последних `CapturedFrame` в памяти, выбирает кадр с наибольшей edge-energy по команде пользователя, останавливает источник и один раз запускает Quality enhancer. Без модели или при ошибке Core ML результат явно переходит на Balanced fallback; возобновление выполняется новым стартом источника.
 - `AdaptiveModePolicy` переводит запрос в Live при thermal serious/critical, заряде ≤20% или processing FPS ниже 12; Auto при штатной нагрузке использует Balanced. Quality без модели также становится Balanced.
 - `FrameLoopViewModel` управляет DAT `DeviceSession`, запросом permission через Meta AI и готовностью display; pipeline запускается только после состояния display `.started`. `testN` подпись существует только в Debug build.
+- На DAT-сессию отдельно добавляется beta capability Inputs с источниками `.neuralBand` и `.captouch`; `.nav` up/down управляет zoom, left/right циклически меняет режим, `.select` запускает freeze. Ошибки capability переводят UI на телефонное управление; отдельный permission prompt не запрашивается. В SDK Inputs доступен только для development/beta release channels.
 
 ## Поток данных
 

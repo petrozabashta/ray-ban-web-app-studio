@@ -86,6 +86,12 @@ struct ContentView: View {
                 Task { await viewModel.registerWithMetaAI() }
             }
             .buttonStyle(.bordered)
+            Text(viewModel.glassesInputStatus)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text("Glasses controls: Up/Down zoom, Left/Right mode, Select freezes.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
 
             if viewModel.hasActiveSession {
                 Button("Остановить DAT-тест", role: .destructive) {
