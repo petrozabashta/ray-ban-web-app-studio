@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import FrameLoopCore
 
 struct ContentView: View {
     @Bindable var viewModel: FrameLoopViewModel
@@ -20,7 +21,7 @@ struct ContentView: View {
                 }
                 .padding()
             }
-            .navigationTitle("Frame Loop")
+            .navigationTitle("Glasses Zoom")
             .fileImporter(
                 isPresented: $viewModel.isVideoImporterPresented,
                 allowedContentTypes: [.movie],
@@ -143,8 +144,13 @@ struct ContentView: View {
                     .frame(minWidth: 42, alignment: .trailing)
             }
 
+            settingsControls
             displayPreview
-            metricsOverlay
+            Toggle("Показывать метрики", isOn: $viewModel.showsMetrics)
+                .font(.footnote)
+            if viewModel.showsMetrics {
+                metricsOverlay
+            }
 
             if let error = viewModel.frameMetrics.lastError {
                 Text(error)
@@ -156,6 +162,74 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
         .padding()
         .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var settingsControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker(
+                "Режим обработки",
+                selection: Binding(
+                    get: { viewModel.enhancementMode },
+                    set: { viewModel.setEnhancementMode($0) }
+                )
+            ) {
+                Text("Live").tag(EnhancementMode.live)
+                Text("Balanced").tag(EnhancementMode.balanced)
+                Text("Quality").tag(EnhancementMode.quality)
+                Text("Auto").tag(EnhancementMode.automatic)
+            }
+            .accessibilityLabel("Режим улучшения изображения")
+
+            Picker(
+                "Вывод на дисплей",
+                selection: Binding(
+                    get: { viewModel.displayLayout },
+                    set: { viewModel.setDisplayLayout($0) }
+                )
+            ) {
+                Text("Полный кадр").tag(DisplayLayout.fullFrame)
+                Text("ROI").tag(DisplayLayout.roi)
+                Text("PiP").tag(DisplayLayout.pictureInPicture)
+            }
+            .pickerStyle(.segmented)
+            .accessibilityLabel("Режим вывода на дисплей")
+
+            if viewModel.frameMetrics.isModeThrottled {
+                Text("Ограничение по thermal, батарее или FPS: временно применяется Live.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if viewModel.frameMetrics.qualityFallbackActive {
+                Text("Core ML-модель не подключена; Quality использует Core Image fallback.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            valueSlider(
+                "Яркость",
+                value: viewModel.brightness,
+                range: -1...1,
+                accessibilityLabel: "Яркость изображения",
+                setValue: viewModel.setBrightness
+            )
+            valueSlider(
+                "Контраст",
+                value: viewModel.contrast,
+                range: 0...4,
+                accessibilityLabel: "Контраст изображения",
+                setValue: viewModel.setContrast
+            )
+            valueSlider(
+                "Интервал send()",
+                value: viewModel.sendIntervalMilliseconds,
+                range: 100...1_000,
+                step: 100,
+                accessibilityLabel: "Минимальный интервал отправки",
+                suffix: " мс",
+                setValue: viewModel.setSendInterval
+            )
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var displayPreview: some View {
@@ -226,6 +300,10 @@ struct ContentView: View {
             Text(metrics.status)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+            metric(
+                "Режим",
+                values: "\(modeTitle(metrics.effectiveMode))\(metrics.isModeThrottled ? " · авто" : "")"
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
@@ -244,8 +322,42 @@ struct ContentView: View {
         .font(.caption2)
     }
 
+    private func valueSlider(
+        _ title: String,
+        value: Double,
+        range: ClosedRange<Double>,
+        step: Double? = nil,
+        accessibilityLabel: String,
+        suffix: String = "",
+        setValue: @escaping @MainActor (Double) -> Void
+    ) -> some View {
+        HStack(spacing: 8) {
+            Text(title)
+                .frame(minWidth: 92, alignment: .leading)
+            Slider(
+                value: Binding(get: { value }, set: setValue),
+                in: range,
+                step: step ?? 0.01
+            )
+            .accessibilityLabel(accessibilityLabel)
+            Text("\(value.formatted(.number.precision(.fractionLength(1))))\(suffix)")
+                .monospacedDigit()
+                .frame(minWidth: 46, alignment: .trailing)
+        }
+        .font(.caption)
+    }
+
     private func format(_ value: Double?) -> String {
         guard let value, value.isFinite else { return "—" }
         return String(format: "%.1f", value)
+    }
+
+    private func modeTitle(_ mode: EnhancementMode) -> String {
+        return switch mode {
+        case .live: "Live"
+        case .balanced: "Balanced"
+        case .quality: "Quality"
+        case .automatic: "Auto"
+        }
     }
 }

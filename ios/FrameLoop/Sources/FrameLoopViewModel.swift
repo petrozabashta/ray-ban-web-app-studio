@@ -2,6 +2,7 @@ import MWDATCamera
 import MWDATCore
 import MWDATDisplay
 import Observation
+import FrameLoopCore
 import UIKit
 
 @Observable
@@ -16,6 +17,7 @@ final class FrameLoopViewModel {
     let frameMetrics = FrameMetricsModel()
     let simulatorDisplayState = SimulatorDisplayState()
     var isVideoImporterPresented = false
+    var showsMetrics = true
 
     private let wearables: (any WearablesInterface)?
     private var deviceSession: DeviceSession?
@@ -39,6 +41,11 @@ final class FrameLoopViewModel {
     private var datSettings = FrameProcessingSettings(layout: .roi)
     private(set) var selectedVideoName: String?
     private(set) var zoom = 1.0
+    private(set) var enhancementMode: EnhancementMode = .live
+    private(set) var displayLayout: DisplayLayout = .roi
+    private(set) var brightness = 0.0
+    private(set) var contrast = 1.0
+    private(set) var sendIntervalMilliseconds = 100.0
 
     init() {
         do {
@@ -151,6 +158,7 @@ final class FrameLoopViewModel {
             return
         }
         selectedVideoName = url.lastPathComponent
+        updateAdaptiveSettings()
 
         let source = VideoFileSource(url: url)
         let sink = SimulatorDisplaySink(state: simulatorDisplayState)
@@ -177,18 +185,42 @@ final class FrameLoopViewModel {
         zoom = nextZoom
         simulatorSettings.zoom = nextZoom
         datSettings.zoom = nextZoom
-        if let simulatorPipeline, frameMetrics.isRunning {
-            let settings = simulatorSettings
-            Task {
-                await simulatorPipeline.updateSettings(settings)
-            }
-        }
-        if let datPipeline, frameMetrics.isRunning {
-            let settings = datSettings
-            Task {
-                await datPipeline.updateSettings(settings)
-            }
-        }
+        updateRunningPipelines()
+    }
+
+    func setEnhancementMode(_ mode: EnhancementMode) {
+        enhancementMode = mode
+        updateAdaptiveSettings()
+    }
+
+    func setDisplayLayout(_ layout: DisplayLayout) {
+        displayLayout = layout
+        simulatorSettings.layout = layout
+        datSettings.layout = layout
+        updateRunningPipelines()
+    }
+
+    func setBrightness(_ value: Double) {
+        brightness = value.isFinite ? min(max(value, -1), 1) : 0
+        simulatorSettings.brightness = brightness
+        datSettings.brightness = brightness
+        updateRunningPipelines()
+    }
+
+    func setContrast(_ value: Double) {
+        contrast = value.isFinite ? min(max(value, 0), 4) : 1
+        simulatorSettings.contrast = contrast
+        datSettings.contrast = contrast
+        updateRunningPipelines()
+    }
+
+    func setSendInterval(milliseconds: Double) {
+        let value = milliseconds.isFinite ? min(max(milliseconds, 100), 1_000) : 100
+        sendIntervalMilliseconds = value
+        let nanoseconds = UInt64(value * 1_000_000)
+        simulatorSettings.minimumSendIntervalNanoseconds = nanoseconds
+        datSettings.minimumSendIntervalNanoseconds = nanoseconds
+        updateRunningPipelines()
     }
 
     func handleVideoImportResult(_ result: Result<[URL], Error>) {
@@ -218,6 +250,15 @@ final class FrameLoopViewModel {
         }
     }
 
+    func stopForBackground() {
+        if deviceSession != nil {
+            stopDemo()
+        }
+        if frameMetrics.isRunning, deviceSession == nil {
+            stopVideoSimulator()
+        }
+    }
+
     func refreshDeviceState() {
         UIDevice.current.isBatteryMonitoringEnabled = true
         let level = UIDevice.current.batteryLevel
@@ -231,11 +272,62 @@ final class FrameLoopViewModel {
         @unknown default: thermal = "unknown"
         }
         frameMetrics.updateDeviceState(thermalState: thermal, batteryPercent: battery)
+        updateAdaptiveSettings()
     }
 
     var hasActiveSession: Bool { deviceSession != nil }
 
     private var sessionTokenBag = ListenerTokenBag()
+
+    private func updateAdaptiveSettings() {
+        let thermalLevel: ThermalLevel
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: thermalLevel = .nominal
+        case .fair: thermalLevel = .fair
+        case .serious: thermalLevel = .serious
+        case .critical: thermalLevel = .critical
+        @unknown default: thermalLevel = .fair
+        }
+        let battery = UIDevice.current.batteryLevel
+        let batteryPercent = battery >= 0 ? Double(battery * 100) : nil
+        let effectiveMode = AdaptiveModePolicy.effectiveMode(
+            requested: enhancementMode,
+            load: DeviceLoad(
+                thermalLevel: thermalLevel,
+                batteryPercent: batteryPercent,
+                processingFPS: frameMetrics.processingFPS
+            )
+        )
+        let isThrottled =
+            thermalLevel == .serious
+            || thermalLevel == .critical
+            || (batteryPercent.map { $0 <= 20 } ?? false)
+            || (frameMetrics.processingFPS.map { $0 > 0 && $0 < 12 } ?? false)
+
+        simulatorSettings.mode = effectiveMode
+        datSettings.mode = effectiveMode
+        frameMetrics.updateEffectiveMode(
+            effectiveMode,
+            throttled: isThrottled,
+            qualityFallback: enhancementMode == .quality
+        )
+        updateRunningPipelines()
+    }
+
+    private func updateRunningPipelines() {
+        if let simulatorPipeline, frameMetrics.isRunning {
+            let settings = simulatorSettings
+            Task {
+                await simulatorPipeline.updateSettings(settings)
+            }
+        }
+        if let datPipeline, frameMetrics.isRunning {
+            let settings = datSettings
+            Task {
+                await datPipeline.updateSettings(settings)
+            }
+        }
+    }
 
     private func handleSessionState(_ state: DeviceSessionState, session: DeviceSession) {
         guard let activeSession = deviceSession, activeSession === session else { return }
@@ -352,6 +444,7 @@ final class FrameLoopViewModel {
             return
         }
 
+        updateAdaptiveSettings()
         isPipelineStarting = true
         datSettings.zoom = zoom
         let pipeline = FramePipeline(

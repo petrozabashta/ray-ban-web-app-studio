@@ -34,14 +34,7 @@ struct DisplayFrame: @unchecked Sendable {
     let adaptationDurationNanoseconds: UInt64
 }
 
-enum EnhancementMode: String, CaseIterable, Sendable, Equatable {
-    case live
-    case balanced
-    case quality
-    case automatic
-}
-
-enum DisplayLayout: String, CaseIterable, Sendable, Equatable {
+enum DisplayLayout: String, CaseIterable, Sendable, Equatable, Hashable {
     case fullFrame
     case roi
     case pictureInPicture
@@ -245,8 +238,19 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
         )
         let background = CIImage(color: CIColor.black).cropped(to: targetRect)
         let output = image.composited(over: background).cropped(to: targetRect)
+        let composedOutput: CIImage
+        if settings.layout == .pictureInPicture {
+            composedOutput = Self.addPictureInPicture(
+                to: output,
+                source: source,
+                settings: settings,
+                target: targetRect
+            )
+        } else {
+            composedOutput = output
+        }
 
-        guard let cgImage = context.createCGImage(output, from: targetRect) else {
+        guard let cgImage = context.createCGImage(composedOutput, from: targetRect) else {
             throw FramePipelineError.renderingFailed
         }
 
@@ -287,6 +291,71 @@ final class CoreImageDisplayAdapter: DisplayAdapter, @unchecked Sendable {
         return center(scaledImage, in: target)
     }
 
+    private static func addPictureInPicture(
+        to image: CIImage,
+        source: CapturedFrame,
+        settings: FrameProcessingSettings,
+        target: CGRect
+    ) -> CIImage {
+        let original = FrameImageGeometry.orientedImage(
+            from: source.pixelBuffer,
+            orientation: source.orientation
+        )
+        let extent = original.extent.integral
+        guard extent.width > 0, extent.height > 0,
+              let crop = DisplayGeometry.squareCrop(
+                source: PixelSize(width: Int(extent.width), height: Int(extent.height)),
+                zoom: settings.zoom,
+                center: settings.roiCenter
+              )
+        else {
+            return image
+        }
+
+        let side: CGFloat = 142
+        let margin: CGFloat = 14
+        let mapRect = CGRect(
+            x: target.maxX - side - margin,
+            y: target.minY + margin,
+            width: side,
+            height: side
+        )
+        let scale = min(mapRect.width / extent.width, mapRect.height / extent.height)
+        let mapSize = CGSize(width: extent.width * scale, height: extent.height * scale)
+        let contentRect = CGRect(
+            x: mapRect.midX - mapSize.width / 2,
+            y: mapRect.midY - mapSize.height / 2,
+            width: mapSize.width,
+            height: mapSize.height
+        )
+        let mapBackground = CIImage(
+            color: CIColor(red: 0, green: 0, blue: 0, alpha: 0.88)
+        ).cropped(to: mapRect)
+        var map = scaleWithLanczos(original, scale: scale, into: mapRect)
+            .cropped(to: mapRect)
+            .composited(over: mapBackground)
+
+        let roiRect = CGRect(
+            x: contentRect.minX + CGFloat(crop.x) * scale,
+            y: contentRect.maxY - CGFloat(crop.y + crop.height) * scale,
+            width: CGFloat(crop.width) * scale,
+            height: CGFloat(crop.height) * scale
+        )
+        let color = CIColor(red: 1, green: 0.85, blue: 0.1)
+        let line: CGFloat = 2
+        let borders = [
+            CGRect(x: roiRect.minX, y: roiRect.minY, width: roiRect.width, height: line),
+            CGRect(x: roiRect.minX, y: roiRect.maxY - line, width: roiRect.width, height: line),
+            CGRect(x: roiRect.minX, y: roiRect.minY, width: line, height: roiRect.height),
+            CGRect(x: roiRect.maxX - line, y: roiRect.minY, width: line, height: roiRect.height),
+        ]
+        for border in borders {
+            map = CIImage(color: color).cropped(to: border).composited(over: map)
+        }
+
+        return map.composited(over: image).cropped(to: target)
+    }
+
     private static func center(_ image: CIImage, in target: CGRect) -> CIImage {
         let extent = image.extent
         return image.transformed(
@@ -304,6 +373,9 @@ final class FrameMetricsModel {
     private(set) var status = "Остановлено"
     private(set) var isRunning = false
     private(set) var receivedFrameCount: UInt64 = 0
+    private(set) var effectiveMode: EnhancementMode = .live
+    private(set) var isModeThrottled = false
+    private(set) var qualityFallbackActive = false
     private(set) var inputFPS: Double?
     private(set) var processingFPS: Double?
     private(set) var completedSendFPS: Double?
@@ -425,6 +497,16 @@ final class FrameMetricsModel {
         self.thermalState = thermalState
         self.batteryPercent = batteryPercent
     }
+
+    func updateEffectiveMode(
+        _ mode: EnhancementMode,
+        throttled: Bool,
+        qualityFallback: Bool
+    ) {
+        effectiveMode = mode
+        isModeThrottled = throttled
+        qualityFallbackActive = qualityFallback
+    }
 }
 
 actor DisplayFrameSender {
@@ -462,6 +544,10 @@ actor DisplayFrameSender {
             drainTask = Task { await self.drain(startingWith: firstFrame) }
         }
         await reportDropCount()
+    }
+
+    func updateMinimumInterval(_ interval: UInt64) {
+        pacer.updateMinimumIntervalNanoseconds(interval)
     }
 
     func finishInput() async {
@@ -609,8 +695,9 @@ actor FramePipeline {
         }
     }
 
-    func updateSettings(_ settings: FrameProcessingSettings) {
+    func updateSettings(_ settings: FrameProcessingSettings) async {
         self.settings = settings
+        await sender.updateMinimumInterval(settings.minimumSendIntervalNanoseconds)
     }
 
     func stop() async {

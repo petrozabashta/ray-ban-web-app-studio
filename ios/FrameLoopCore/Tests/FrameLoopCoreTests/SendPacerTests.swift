@@ -18,4 +18,12 @@ final class SendPacerTests: XCTestCase {
 
         XCTAssertEqual(pacer.delayNanoseconds(at: 1_000), 250)
     }
+
+    func testUpdatedMinimumIntervalAppliesToNextSend() {
+        var pacer = SendPacer(minimumIntervalNanoseconds: 100, smoothingFactor: 1, safetyMultiplier: 1)
+        pacer.updateMinimumIntervalNanoseconds(250)
+        pacer.recordSendCompleted(durationNanoseconds: 20, completionTimeNanoseconds: 1_000)
+
+        XCTAssertEqual(pacer.delayNanoseconds(at: 1_000), 250)
+    }
 }

@@ -1,5 +1,5 @@
 public struct SendPacer: Sendable {
-    public let minimumIntervalNanoseconds: UInt64
+    public private(set) var minimumIntervalNanoseconds: UInt64
     private let smoothingFactor: Double
     private let safetyMultiplier: Double
     private var smoothedSendDuration: Double?
@@ -21,6 +21,10 @@ public struct SendPacer: Sendable {
 
     public func delayNanoseconds(at now: UInt64) -> UInt64 {
         nextSendAllowedAt > now ? nextSendAllowedAt - now : 0
+    }
+
+    public mutating func updateMinimumIntervalNanoseconds(_ interval: UInt64) {
+        minimumIntervalNanoseconds = interval
     }
 
     public mutating func recordSendCompleted(

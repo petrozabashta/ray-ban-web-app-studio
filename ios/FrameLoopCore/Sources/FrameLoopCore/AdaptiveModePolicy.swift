@@ -1,4 +1,4 @@
-public enum EnhancementMode: Sendable, Equatable, CaseIterable {
+public enum EnhancementMode: Sendable, Equatable, Hashable, CaseIterable {
     case live
     case balanced
     case quality
