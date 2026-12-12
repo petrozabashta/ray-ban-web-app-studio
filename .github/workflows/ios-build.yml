@@ -65,9 +65,12 @@ jobs:
       - name: Select an available iOS Simulator
         run: |
           SIMULATOR_ID="$(xcrun simctl list devices available --json | ruby -rjson -e 'data = JSON.parse(STDIN.read); devices = data.fetch("devices").flat_map { |runtime, items| runtime.include?("iOS") ? items : [] }.select { |item| item["isAvailable"] }; device = devices.find { |item| item.fetch("deviceTypeIdentifier", "").include?("iPhone") } || devices.first; abort "No available iOS Simulator device" unless device; puts device.fetch("udid")')"
+          SIMULATOR_ARCH="$(uname -m)"
           echo "Selected simulator: $SIMULATOR_ID"
+          echo "Selected simulator architecture: $SIMULATOR_ARCH"
           echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
+          echo "SIMULATOR_ARCH=$SIMULATOR_ARCH" >> "$GITHUB_ENV"
       - name: Build iOS app for Simulator
-        run: xcodebuild build -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild build -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop -destination 'generic/platform=iOS Simulator' -arch "$SIMULATOR_ARCH" CODE_SIGNING_ALLOWED=NO
       - name: Test iOS app on Simulator
-        run: xcodebuild test -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop -destination "platform=iOS Simulator,id=$SIMULATOR_ID" CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild test -project ios/FrameLoop/FrameLoop.xcodeproj -scheme FrameLoop -destination "platform=iOS Simulator,id=$SIMULATOR_ID" -arch "$SIMULATOR_ARCH" CODE_SIGNING_ALLOWED=NO
