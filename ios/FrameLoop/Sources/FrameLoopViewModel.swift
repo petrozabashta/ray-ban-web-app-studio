@@ -91,6 +91,7 @@ final class FrameLoopViewModel {
     let simulatorDisplayState = SimulatorDisplayState()
     var isVideoImporterPresented = false
     var showsMetrics = true
+    private var isImportingVideoForGlasses = false
     private(set) var isDetectingAutoROI = false
     private(set) var isFreezingBestFrame = false
     private(set) var glassesInputStatus = String(localized: "Phone controls active; glasses controls unavailable.")
@@ -109,7 +110,7 @@ final class FrameLoopViewModel {
     private var datSessionGeneration: UUID?
     private var camera: MWDATCamera.Camera?
     private var display: MWDATDisplay.Display?
-    private var datCameraSource: DATCameraSource?
+    private var datFrameSource: (any GlassesSource)?
     private var datDisplaySink: DATDisplaySink?
     private var datPipeline: FramePipeline?
     private var sessionToken: (any AnyListenerToken)?
@@ -126,6 +127,9 @@ final class FrameLoopViewModel {
     private var simulatorSettings = FrameProcessingSettings(layout: .roi)
     private var datSettings = FrameProcessingSettings(layout: .roi)
     private(set) var selectedVideoName: String?
+    private(set) var selectedGlassesVideoName: String?
+    private var selectedGlassesVideoURL: URL?
+    private var activeDATVideoURL: URL?
     private(set) var zoom = 1.0
     private(set) var enhancementMode: EnhancementMode = .live
     private(set) var displayLayout: DisplayLayout = .roi
@@ -185,6 +189,18 @@ final class FrameLoopViewModel {
     }
 
     func startDemo() {
+        beginDATSession(videoURL: nil)
+    }
+
+    func startSelectedVideoToGlasses() {
+        guard let selectedGlassesVideoURL else {
+            presentError(String(localized: "Сначала выберите видео для очков."))
+            return
+        }
+        beginDATSession(videoURL: selectedGlassesVideoURL)
+    }
+
+    private func beginDATSession(videoURL: URL?) {
         guard !isStarting, deviceSession == nil else { return }
         guard !frameMetrics.isRunning else {
             presentError(String(localized: "Сначала остановите текущий видеосимулятор."))
@@ -199,6 +215,7 @@ final class FrameLoopViewModel {
         reconnectTask = nil
         reconnectAttempts = 0
         shouldReconnectDAT = true
+        activeDATVideoURL = videoURL
         startDATSession()
     }
 
@@ -488,7 +505,12 @@ final class FrameLoopViewModel {
                 presentError(String(localized: "Видео не выбрано."))
                 return
             }
-            startVideoSimulator(url: url)
+            if isImportingVideoForGlasses {
+                selectedGlassesVideoURL = url
+                selectedGlassesVideoName = url.lastPathComponent
+            } else {
+                startVideoSimulator(url: url)
+            }
         case .failure(let error):
             if let cocoaError = error as? CocoaError,
                cocoaError.code == .userCancelled {
@@ -496,6 +518,11 @@ final class FrameLoopViewModel {
             }
             presentError(error.localizedDescription)
         }
+    }
+
+    func presentVideoImporter(forGlasses: Bool) {
+        isImportingVideoForGlasses = forGlasses
+        isVideoImporterPresented = true
     }
 
     func stopVideoSimulator() {
@@ -631,6 +658,10 @@ final class FrameLoopViewModel {
     var datSDKVersion: String { "1.1.1" }
 
     var hasActiveSession: Bool { deviceSession != nil || reconnectTask != nil }
+    var isSendingVideoToGlasses: Bool {
+        activeDATVideoURL != nil && hasActiveSession
+    }
+    var hasSelectedGlassesVideo: Bool { selectedGlassesVideoURL != nil }
 
     private var sessionTokenBag = ListenerTokenBag()
 
@@ -723,31 +754,33 @@ final class FrameLoopViewModel {
         }
 
         do {
-            var permission = try await wearables.checkPermissionStatus(.camera)
-            guard deviceSession === session, !isStopping else { return }
-            if permission != .granted {
-                if reconnectAttempts > 0 {
+            if activeDATVideoURL == nil {
+                var permission = try await wearables.checkPermissionStatus(.camera)
+                guard deviceSession === session, !isStopping else { return }
+                if permission != .granted {
+                    if reconnectAttempts > 0 {
+                        shouldReconnectDAT = false
+                        isStarting = false
+                        let message = String(
+                            localized: "Camera access is unavailable during automatic reconnect. Tap Start to try again."
+                        )
+                        status = message
+                        presentError(message)
+                        session.stop()
+                        return
+                    }
+                    status = String(localized: "Подтвердите доступ к камере в Meta AI")
+                    permission = try await wearables.requestPermission(.camera)
+                }
+                guard deviceSession === session, !isStopping else { return }
+                guard permission == .granted else {
                     shouldReconnectDAT = false
                     isStarting = false
-                    let message = String(
-                        localized: "Camera access is unavailable during automatic reconnect. Tap Start to try again."
-                    )
-                    status = message
-                    presentError(message)
+                    status = String(localized: "Доступ к камере очков не предоставлен")
+                    presentError(status)
                     session.stop()
                     return
                 }
-                status = String(localized: "Подтвердите доступ к камере в Meta AI")
-                permission = try await wearables.requestPermission(.camera)
-            }
-            guard deviceSession === session, !isStopping else { return }
-            guard permission == .granted else {
-                shouldReconnectDAT = false
-                isStarting = false
-                status = String(localized: "Доступ к камере очков не предоставлен")
-                presentError(status)
-                session.stop()
-                return
             }
 
             let display = try session.addDisplay()
@@ -760,46 +793,53 @@ final class FrameLoopViewModel {
             displayStateToken = displayToken
             displayToken.store(in: sessionTokenBag)
             display.start()
-            startInputs(in: session)
+            let source: any GlassesSource
+            if let activeDATVideoURL {
+                source = VideoFileSource(url: activeDATVideoURL)
+                cameraStreamStatus = String(localized: "Подготовка локальных видеокадров")
+                diagnosticStreamError = nil
+            } else {
+                startInputs(in: session)
+                let configuration = StreamConfiguration(
+                    videoCodec: .raw,
+                    resolution: datStreamResolution.sdkValue,
+                    frameRate: UInt(datStreamFrameRate.rawValue)
+                )
+                guard let camera = try session.addCamera(config: configuration) else {
+                    shouldReconnectDAT = false
+                    isStarting = false
+                    let message = String(localized: "DAT не создал поток камеры.")
+                    diagnosticStreamError = message
+                    cameraStreamStatus = String(localized: "Stream error")
+                    presentError(message)
+                    session.stop()
+                    return
+                }
+                self.camera = camera
+                cameraStreamStatus = String(localized: "Waiting for camera stream")
+                diagnosticStreamError = nil
+                let streamToken = camera.stream.statePublisher.listen { [weak self] state in
+                    Task { @MainActor [weak self] in
+                        self?.handleStreamState(state, session: session)
+                    }
+                }
+                streamStateToken = streamToken
+                streamToken.store(in: sessionTokenBag)
+                let streamError = camera.stream.errorPublisher.listen { [weak self] error in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.deviceSession === session else { return }
+                        let message = localizedDATErrorMessage(error)
+                        self.diagnosticStreamError = message
+                        self.cameraStreamStatus = String(localized: "Stream error")
+                        self.presentError(message)
+                    }
+                }
+                streamErrorToken = streamError
+                streamError.store(in: sessionTokenBag)
+                source = DATCameraSource(camera: camera)
+            }
 
-            let configuration = StreamConfiguration(
-                videoCodec: .raw,
-                resolution: datStreamResolution.sdkValue,
-                frameRate: UInt(datStreamFrameRate.rawValue)
-            )
-            guard let camera = try session.addCamera(config: configuration) else {
-                shouldReconnectDAT = false
-                isStarting = false
-                let message = String(localized: "DAT не создал поток камеры.")
-                diagnosticStreamError = message
-                cameraStreamStatus = String(localized: "Stream error")
-                presentError(message)
-                session.stop()
-                return
-            }
-            self.camera = camera
-            cameraStreamStatus = String(localized: "Waiting for camera stream")
-            diagnosticStreamError = nil
-            let streamToken = camera.stream.statePublisher.listen { [weak self] state in
-                Task { @MainActor [weak self] in
-                    self?.handleStreamState(state, session: session)
-                }
-            }
-            streamStateToken = streamToken
-            streamToken.store(in: sessionTokenBag)
-            let streamError = camera.stream.errorPublisher.listen { [weak self] error in
-                Task { @MainActor [weak self] in
-                    guard let self, self.deviceSession === session else { return }
-                    let message = localizedDATErrorMessage(error)
-                    self.diagnosticStreamError = message
-                    self.cameraStreamStatus = String(localized: "Stream error")
-                    self.presentError(message)
-                }
-            }
-            streamErrorToken = streamError
-            streamError.store(in: sessionTokenBag)
             guard let sessionGeneration = datSessionGeneration else { return }
-            let source = DATCameraSource(camera: camera)
             let sink = DATDisplaySink(display: display) { [weak self] frame, label in
                 guard let self,
                       self.datSessionGeneration == sessionGeneration,
@@ -809,11 +849,15 @@ final class FrameLoopViewModel {
                 }
                 self.currentImage = frame.image
                 self.lastSentLabel = label
-                self.status = String(localized: "send() завершён")
+                if self.activeDATVideoURL == nil {
+                    self.status = String(localized: "send() завершён")
+                }
             }
-            datCameraSource = source
+            datFrameSource = source
             datDisplaySink = sink
-            status = String(localized: "Ожидание запуска камеры и дисплея…")
+            status = activeDATVideoURL == nil
+                ? String(localized: "Ожидание запуска камеры и дисплея…")
+                : String(localized: "Ожидание дисплея для видео…")
             startDATPipelineIfReady(in: session)
         } catch {
             guard deviceSession === session, !isStopping else { return }
@@ -980,7 +1024,7 @@ final class FrameLoopViewModel {
               !isStopping,
               !isPipelineStarting,
               datPipeline == nil,
-              let source = datCameraSource,
+              let source = datFrameSource,
               let sink = datDisplaySink
         else {
             return
@@ -1007,6 +1051,13 @@ final class FrameLoopViewModel {
                     return
                 }
                 self.isPipelineStarting = false
+                if self.activeDATVideoURL != nil {
+                    self.isStarting = false
+                    self.hasEstablishedDATStream = true
+                    self.reconnectAttempts = 0
+                    self.cameraStreamStatus = String(localized: "Передача видеокадров")
+                    self.status = String(localized: "Передача видеокадров идёт. Звук не передаётся.")
+                }
             } catch {
                 guard let self, self.deviceSession === session else { return }
                 self.isPipelineStarting = false
@@ -1082,7 +1133,7 @@ final class FrameLoopViewModel {
     private func stopDATPipeline() {
         let pipeline = datPipeline
         datPipeline = nil
-        datCameraSource = nil
+        datFrameSource = nil
         datDisplaySink = nil
         isPipelineStarting = false
         guard let pipeline else { return }

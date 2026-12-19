@@ -113,6 +113,41 @@ struct ContentView: View {
                 Task { await viewModel.registerWithMetaAI() }
             }
             .buttonStyle(.bordered)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Передать видеофайл на очки")
+                    .font(.headline)
+                Text("Видео, поддерживаемое iOS, декодируется на iPhone и отправляется как последовательность изображений. Звук не передаётся; частота кадров зависит от соединения.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("Выбрать видео для очков") {
+                    viewModel.presentVideoImporter(forGlasses: true)
+                }
+                .buttonStyle(.bordered)
+                .disabled(viewModel.hasActiveSession || viewModel.frameMetrics.isRunning)
+
+                if let name = viewModel.selectedGlassesVideoName {
+                    HStack {
+                        Text("Файл")
+                        Text(name)
+                            .lineLimit(1)
+                    }
+                    .font(.caption)
+                }
+
+                if viewModel.isSendingVideoToGlasses {
+                    Text(viewModel.frameMetrics.status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if viewModel.hasSelectedGlassesVideo {
+                    Button("Отправить видео на очки") {
+                        viewModel.startSelectedVideoToGlasses()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(viewModel.hasActiveSession || viewModel.isStarting)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
             Text(viewModel.glassesInputStatus)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -150,7 +185,12 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
 
             if viewModel.hasActiveSession {
-                Button("Остановить DAT-тест", role: .destructive) {
+                Button(
+                    viewModel.isSendingVideoToGlasses
+                        ? "Остановить передачу видео"
+                        : "Остановить DAT-тест",
+                    role: .destructive
+                ) {
                     viewModel.stopDemo()
                 }
                 .buttonStyle(.bordered)
@@ -187,7 +227,7 @@ struct ContentView: View {
 
             HStack {
                 Button("Выбрать видео") {
-                    viewModel.isVideoImporterPresented = true
+                    viewModel.presentVideoImporter(forGlasses: false)
                 }
                 .buttonStyle(.bordered)
                 .disabled(viewModel.frameMetrics.isRunning)
