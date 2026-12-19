@@ -89,9 +89,12 @@ final class FrameLoopViewModel {
     private(set) var errorMessage = ""
     let frameMetrics = FrameMetricsModel()
     let simulatorDisplayState = SimulatorDisplayState()
+    let videoAudioPlayback = VideoAudioPlaybackController()
     var isVideoImporterPresented = false
     var showsMetrics = true
     private var isImportingVideoForGlasses = false
+    private(set) var isPreparingVideoPlayback = false
+    private(set) var isWaitingForVideoAudioRoute = false
     private(set) var isDetectingAutoROI = false
     private(set) var isFreezingBestFrame = false
     private(set) var glassesInputStatus = String(localized: "Phone controls active; glasses controls unavailable.")
@@ -193,11 +196,42 @@ final class FrameLoopViewModel {
     }
 
     func startSelectedVideoToGlasses() {
+        guard !isPreparingVideoPlayback, !hasActiveSession else { return }
         guard let selectedGlassesVideoURL else {
             presentError(String(localized: "Сначала выберите видео для очков."))
             return
         }
-        beginDATSession(videoURL: selectedGlassesVideoURL)
+        isPreparingVideoPlayback = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let result = await videoAudioPlayback.prepare(url: selectedGlassesVideoURL)
+            isPreparingVideoPlayback = false
+
+            guard !isInBackground else {
+                videoAudioPlayback.stop()
+                return
+            }
+
+            switch result {
+            case .ready, .noAudioTrack:
+                isWaitingForVideoAudioRoute = false
+                beginDATSession(videoURL: selectedGlassesVideoURL)
+            case .bluetoothRouteRequired:
+                isWaitingForVideoAudioRoute = true
+            case .failed(let message):
+                isWaitingForVideoAudioRoute = false
+                presentError(message)
+            }
+        }
+    }
+
+    func cancelVideoAudioSetup() {
+        isWaitingForVideoAudioRoute = false
+        videoAudioPlayback.stop()
+    }
+
+    func resumeVideoAudio() {
+        videoAudioPlayback.resumePlayback()
     }
 
     private func beginDATSession(videoURL: URL?) {
@@ -293,6 +327,8 @@ final class FrameLoopViewModel {
         shouldReconnectDAT = false
         reconnectTask?.cancel()
         reconnectTask = nil
+        isWaitingForVideoAudioRoute = false
+        videoAudioPlayback.stop()
         guard let deviceSession else {
             status = String(localized: "Сессия остановлена")
             return
@@ -506,6 +542,8 @@ final class FrameLoopViewModel {
                 return
             }
             if isImportingVideoForGlasses {
+                videoAudioPlayback.stop()
+                isWaitingForVideoAudioRoute = false
                 selectedGlassesVideoURL = url
                 selectedGlassesVideoName = url.lastPathComponent
             } else {
@@ -541,6 +579,8 @@ final class FrameLoopViewModel {
         shouldReconnectDAT = false
         reconnectTask?.cancel()
         reconnectTask = nil
+        isWaitingForVideoAudioRoute = false
+        videoAudioPlayback.stop()
         if deviceSession != nil {
             stopDemo()
         }
@@ -558,6 +598,7 @@ final class FrameLoopViewModel {
     }
 
     func refreshDeviceState() {
+        videoAudioPlayback.refreshRouteStatus()
         UIDevice.current.isBatteryMonitoringEnabled = true
         let level = UIDevice.current.batteryLevel
         let battery = level >= 0 ? Int((level * 100).rounded()) : nil
@@ -1040,10 +1081,29 @@ final class FrameLoopViewModel {
         )
         datPipeline = pipeline
         Task { @MainActor [weak self] in
+            guard let self else { return }
             do {
+                if let videoURL = activeDATVideoURL {
+                    switch await videoAudioPlayback.prepare(url: videoURL) {
+                    case .ready, .noAudioTrack:
+                        break
+                    case .bluetoothRouteRequired:
+                        shouldReconnectDAT = false
+                        isPipelineStarting = false
+                        presentError(videoAudioPlayback.status)
+                        session.stop()
+                        return
+                    case .failed(let message):
+                        shouldReconnectDAT = false
+                        isPipelineStarting = false
+                        presentError(message)
+                        session.stop()
+                        return
+                    }
+                }
+
                 try await pipeline.start(source: source)
-                guard let self,
-                      self.deviceSession === session,
+                guard self.deviceSession === session,
                       self.datPipeline === pipeline,
                       !self.isStopping
                 else {
@@ -1056,12 +1116,23 @@ final class FrameLoopViewModel {
                     self.hasEstablishedDATStream = true
                     self.reconnectAttempts = 0
                     self.cameraStreamStatus = String(localized: "Передача видеокадров")
-                    self.status = String(localized: "Передача видеокадров идёт. Звук не передаётся.")
+                    if let videoURL = self.activeDATVideoURL,
+                       self.videoAudioPlayback.hasAudioTrack {
+                        self.videoAudioPlayback.startPreparedPlayback(url: videoURL)
+                        self.status = String(
+                            localized: "Video frames are being sent to the glasses."
+                        )
+                    } else {
+                        self.status = String(
+                            localized: "Video frames are being sent without audio."
+                        )
+                    }
                 }
             } catch {
-                guard let self, self.deviceSession === session else { return }
+                guard self.deviceSession === session else { return }
                 self.isPipelineStarting = false
                 self.isStarting = false
+                self.videoAudioPlayback.stop()
                 self.status = String(localized: "Не удалось начать обработку кадров")
                 self.presentError(error.localizedDescription)
                 self.stopDATPipeline()
@@ -1144,6 +1215,8 @@ final class FrameLoopViewModel {
 
     private func finishSession() {
         stopDATPipeline()
+        videoAudioPlayback.stop()
+        isWaitingForVideoAudioRoute = false
         inputsEventTask?.cancel()
         inputsEventTask = nil
         inputsCapability = nil

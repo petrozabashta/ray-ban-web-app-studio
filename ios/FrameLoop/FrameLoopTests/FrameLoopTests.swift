@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreVideo
 import Foundation
 import FrameLoopCore
@@ -6,6 +7,19 @@ import XCTest
 @testable import FrameLoop
 
 final class FrameLoopTests: XCTestCase {
+    @MainActor
+    func testVideoAudioRequiresBluetoothA2DPOutput() {
+        XCTAssertTrue(
+            VideoAudioPlaybackController.hasBluetoothA2DPOutput([.bluetoothA2DP])
+        )
+        XCTAssertFalse(
+            VideoAudioPlaybackController.hasBluetoothA2DPOutput([
+                .builtInSpeaker,
+                .bluetoothHFP,
+            ])
+        )
+    }
+
     @MainActor
     func testDiagnosticExportIsBoundedAndOmitsVideoNamesAndFrames() throws {
         let metrics = FrameMetricsModel()

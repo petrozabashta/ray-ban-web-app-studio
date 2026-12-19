@@ -25,6 +25,7 @@
 		A10000000000000000000010 /* FrameLoopCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000035 /* FrameLoopCore */; };
 		A10000000000000000000064 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000065 /* PrivacyInfo.xcprivacy */; };
 		A10000000000000000000067 /* MWDATInputs in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000037 /* MWDATInputs */; };
+		A10000000000000000000069 /* VideoAudioPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000006A /* VideoAudioPlayback.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +46,7 @@
 		A10000000000000000000020 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
 		A10000000000000000000065 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A10000000000000000000068 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		A1000000000000000000006A /* VideoAudioPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoAudioPlayback.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -98,6 +100,7 @@
 				A1000000000000000000001A /* SimulatorDisplaySink.swift */,
 				A1000000000000000000001B /* DATCameraSource.swift */,
 				A1000000000000000000001C /* DATDisplaySink.swift */,
+				A1000000000000000000006A /* VideoAudioPlayback.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -230,6 +233,7 @@
 				A1000000000000000000000A /* SimulatorDisplaySink.swift in Sources */,
 				A1000000000000000000000B /* DATCameraSource.swift in Sources */,
 				A1000000000000000000000C /* DATDisplaySink.swift in Sources */,
+				A10000000000000000000069 /* VideoAudioPlayback.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

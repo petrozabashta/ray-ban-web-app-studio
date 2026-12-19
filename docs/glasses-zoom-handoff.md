@@ -7,7 +7,7 @@ Updated: 2026-12-19
 - The local-video-to-glasses implementation is committed as `d71a672` (`Stream local video frames to DAT display`) on `ci/ios-build`, and the branch points to `origin/ci/ios-build`.
 - The app lets the user choose a video file in the iOS file picker and send decoded frames to the DAT Display image pipeline. It does not upload the file or request camera access for this route.
 - DAT `VideoPlayer` is not used: the local file is decoded on iPhone with AVFoundation and sent as image updates.
-- Audio is not sent. DRM-protected files and formats iOS cannot decode are unsupported. A reconnect starts reading the selected file from the beginning.
+- A file's supported audio track plays separately through the selected iOS Bluetooth A2DP output using `AVPlayer`; the app verifies the current route. Audio is not sent as DAT display content, and audio/video synchronization is not guaranteed. DRM-protected files and formats iOS cannot decode are unsupported. A reconnect starts reading the selected file from the beginning.
 - Frame delivery uses a bounded latest-frame queue and a default 100 ms minimum send interval. A completed DAT `send()` call does not prove that the glasses physically displayed the frame or guarantee a refresh rate.
 
 ## Verification

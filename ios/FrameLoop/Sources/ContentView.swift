@@ -1,6 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import FrameLoopCore
+import AVFoundation
 
 struct ContentView: View {
     @Bindable var viewModel: FrameLoopViewModel
@@ -42,6 +43,9 @@ struct ContentView: View {
                 allowsMultipleSelection: false
             ) { result in
                 viewModel.handleVideoImportResult(result)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { _ in
+                viewModel.videoAudioPlayback.refreshRouteStatus()
             }
             .alert("Ошибка приложения", isPresented: $viewModel.isShowingError) {
                 Button("OK", role: .cancel) {}
@@ -116,14 +120,30 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Передать видеофайл на очки")
                     .font(.headline)
-                Text("Видео, поддерживаемое iOS, декодируется на iPhone и отправляется как последовательность изображений. Звук не передаётся; частота кадров зависит от соединения.")
+                Text("The iPhone decodes supported files and sends video as image frames. Audio uses Bluetooth A2DP separately; playback rate and sync are not guaranteed.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    GlassesAudioRoutePicker()
+                        .frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Audio output")
+                            .font(.caption.weight(.semibold))
+                        Text(viewModel.videoAudioPlayback.status)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityAddTraits(.updatesFrequently)
+                    }
+                }
                 Button("Выбрать видео для очков") {
                     viewModel.presentVideoImporter(forGlasses: true)
                 }
                 .buttonStyle(.bordered)
-                .disabled(viewModel.hasActiveSession || viewModel.frameMetrics.isRunning)
+                .disabled(
+                    viewModel.hasActiveSession
+                        || viewModel.frameMetrics.isRunning
+                        || viewModel.isPreparingVideoPlayback
+                )
 
                 if let name = viewModel.selectedGlassesVideoName {
                     HStack {
@@ -138,12 +158,39 @@ struct ContentView: View {
                     Text(viewModel.frameMetrics.status)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if viewModel.videoAudioPlayback.canResumePlayback,
+                       !viewModel.videoAudioPlayback.isPlaying {
+                        Button("Resume sound") {
+                            viewModel.resumeVideoAudio()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                } else if viewModel.isWaitingForVideoAudioRoute {
+                    HStack {
+                        Button("Отправить видео на очки") {
+                            viewModel.startSelectedVideoToGlasses()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(
+                            !viewModel.videoAudioPlayback.hasBluetoothA2DPOutput
+                                || viewModel.isPreparingVideoPlayback
+                        )
+
+                        Button("Cancel audio setup", role: .cancel) {
+                            viewModel.cancelVideoAudioSetup()
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 } else if viewModel.hasSelectedGlassesVideo {
                     Button("Отправить видео на очки") {
                         viewModel.startSelectedVideoToGlasses()
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(viewModel.hasActiveSession || viewModel.isStarting)
+                    .disabled(
+                        viewModel.hasActiveSession
+                            || viewModel.isStarting
+                            || viewModel.isPreparingVideoPlayback
+                    )
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

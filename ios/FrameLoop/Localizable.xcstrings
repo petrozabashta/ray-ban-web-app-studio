@@ -419,24 +419,420 @@
         }
       }
     },
-    "Видео, поддерживаемое iOS, декодируется на iPhone и отправляется как последовательность изображений. Звук не передаётся; частота кадров зависит от соединения.": {
+    "The iPhone decodes supported files and sends video as image frames. Audio uses Bluetooth A2DP separately; playback rate and sync are not guaranteed.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The iPhone decodes an iOS-supported video and sends it as a sequence of images. Audio is not sent; frame rate depends on the connection."
+            "value": "The iPhone decodes supported files and sends video as image frames. Audio uses Bluetooth A2DP separately; playback rate and sync are not guaranteed."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Видео, поддерживаемое iOS, декодируется на iPhone и отправляется как последовательность изображений. Звук не передаётся; частота кадров зависит от соединения."
+            "value": "iPhone декодирует поддерживаемые файлы и отправляет видео отдельными кадрами. Звук идёт отдельно по Bluetooth A2DP; частота кадров и синхронизация не гарантируются."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das iPhone dekodiert ein von iOS unterstütztes Video und sendet es als Bildfolge. Audio wird nicht übertragen; die Bildrate hängt von der Verbindung ab."
+            "value": "Das iPhone dekodiert unterstützte Dateien und sendet das Video als einzelne Bilder. Audio wird separat über Bluetooth A2DP wiedergegeben; Bildrate und Synchronisierung sind nicht garantiert."
+          }
+        }
+      }
+    },
+    "Audio output": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio output"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выход звука"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audioausgabe"
+          }
+        }
+      }
+    },
+    "Choose the glasses as audio output before sending.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the glasses as audio output before sending."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед отправкой выберите очки как выход звука."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählen Sie vor dem Senden die Brille als Audioausgabe."
+          }
+        }
+      }
+    },
+    "Choose audio output": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose audio output"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать выход звука"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audioausgabe auswählen"
+          }
+        }
+      }
+    },
+    "Select the glasses in Audio Output, then tap Send again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select the glasses in Audio Output, then tap Send again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите очки в меню выхода звука и снова нажмите «Отправить видео»."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählen Sie die Brille unter Audioausgabe aus und tippen Sie erneut auf „Video senden“."
+          }
+        }
+      }
+    },
+    "Bluetooth audio output is ready.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth audio output is ready."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth-аудиовыход готов."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth-Audioausgabe ist bereit."
+          }
+        }
+      }
+    },
+    "This video has no audio track; video will continue without sound.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This video has no audio track; video will continue without sound."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом видео нет звуковой дорожки; передача продолжится без звука."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Video hat keine Audiospur; die Übertragung wird ohne Ton fortgesetzt."
+          }
+        }
+      }
+    },
+    "Audio playback could not start: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio playback could not start: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось запустить звук: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio konnte nicht gestartet werden: %@"
+          }
+        }
+      }
+    },
+    "No error details were provided.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No error details were provided."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подробности ошибки не предоставлены."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurden keine Fehlerdetails bereitgestellt."
+          }
+        }
+      }
+    },
+    "Sound is playing over Bluetooth; video and sound synchronization is not guaranteed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound is playing over Bluetooth; video and sound synchronization is not guaranteed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звук идёт по Bluetooth; синхронизация с изображением не гарантируется."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio wird über Bluetooth wiedergegeben; die Synchronisierung mit dem Bild ist nicht garantiert."
+          }
+        }
+      }
+    },
+    "Starting sound over Bluetooth; video and sound synchronization is not guaranteed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting sound over Bluetooth; video and sound synchronization is not guaranteed."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запускается звук по Bluetooth; синхронизация видео и звука не гарантируется."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio wird über Bluetooth gestartet; die Synchronisierung mit dem Bild ist nicht garantiert."
+          }
+        }
+      }
+    },
+    "Audio playback is paused.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio playback is paused."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизведение звука приостановлено."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Audiowiedergabe ist pausiert."
+          }
+        }
+      }
+    },
+    "Bluetooth audio disconnected; sound paused. Reconnect output and resume.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth audio disconnected; sound paused. Reconnect output and resume."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth-аудио отключено; звук приостановлен. Подключите выход и продолжите."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth-Audio getrennt; Wiedergabe pausiert. Verbinden Sie die Ausgabe erneut und setzen Sie fort."
+          }
+        }
+      }
+    },
+    "Audio playback ended.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio playback ended."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воспроизведение звука завершено."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Audiowiedergabe ist beendet."
+          }
+        }
+      }
+    },
+    "Audio stopped.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio stopped."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Звук остановлен."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio gestoppt."
+          }
+        }
+      }
+    },
+    "Resume sound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume sound"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить звук"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton fortsetzen"
+          }
+        }
+      }
+    },
+    "Cancel audio setup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel audio setup"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отменить настройку звука"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audioeinrichtung abbrechen"
+          }
+        }
+      }
+    },
+    "Video frames are being sent to the glasses.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video frames are being sent to the glasses."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видеокадры отправляются на очки."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videobilder werden an die Brille gesendet."
+          }
+        }
+      }
+    },
+    "Video frames are being sent without audio.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video frames are being sent without audio."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видеокадры отправляются без звука."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videobilder werden ohne Ton gesendet."
           }
         }
       }
